@@ -91,4 +91,14 @@ public class TheaterController {
         return tser. findAvailableSeats(id, "AVAILABLE");
     }
     
+    @PostMapping("/shows/seats/lock")
+    public ResponseEntity<List<Seat>> lockSeats(
+            @RequestParam long showId,
+            @RequestBody List<String> seatNumbers) {
+
+        List<Seat> seats = tser.lockSeats(showId, seatNumbers);
+
+        return ResponseEntity.ok(seats);
+    }
+    
 }

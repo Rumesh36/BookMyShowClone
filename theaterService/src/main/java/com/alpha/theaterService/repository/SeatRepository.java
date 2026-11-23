@@ -1,4 +1,4 @@
-package com.alpha.theaterService.service;
+package com.alpha.theaterService.repository;
 
 import java.util.List;
 
@@ -9,6 +9,6 @@ import com.alpha.theaterService.entity.Seat;
 public interface SeatRepository extends JpaRepository<Seat, Integer> {
 
 	List<Seat> findByShow_IdAndStatus(long showId, String string);
-
+	  List<Seat> findByShow_IdAndSeatnoIn(long showId, List<String> seatno);
 	
 }

@@ -29,4 +29,43 @@ public class GlobalExceptionHandler {
 		
 		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
 	}
+	
+	@ExceptionHandler(ShowNotFoundException.class)
+    public ResponseEntity<ResponseStructure<String>> handleShowNotFound(
+            ShowNotFoundException ex) {
+
+        ResponseStructure<String> response = new ResponseStructure<>();
+
+        response.setStatuscode(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    
+    @ExceptionHandler(SeatNotFoundException.class)
+    public ResponseEntity<ResponseStructure<String>> handleSeatNotFound(
+            SeatNotFoundException ex) {
+
+        ResponseStructure<String> response = new ResponseStructure<>();
+
+        response.setStatuscode(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    
+    @ExceptionHandler(TicketNotFoundException.class)
+    public ResponseEntity<ResponseStructure<String>> handleTicketNotFound(
+            TicketNotFoundException ex) {
+
+        ResponseStructure<String> response = new ResponseStructure<>();
+
+        response.setStatuscode(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
 }

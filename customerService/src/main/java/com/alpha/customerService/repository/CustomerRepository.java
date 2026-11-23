@@ -10,6 +10,6 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
 	Optional<Customer> findByPhone(String phone);
 
-	Optional<Customer> findById(Long id);
+//	Optional<Customer> findById(Long id);
 
 }

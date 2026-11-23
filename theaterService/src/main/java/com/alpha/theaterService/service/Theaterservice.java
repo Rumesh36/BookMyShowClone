@@ -20,11 +20,14 @@ import com.alpha.theaterService.entity.Seat;
 import com.alpha.theaterService.entity.Show;
 import com.alpha.theaterService.entity.Theater;
 import com.alpha.theaterService.exception.MovieNotExistException;
+import com.alpha.theaterService.exception.SeatNotAvailableException;
+import com.alpha.theaterService.exception.SeatNotFoundException;
 import com.alpha.theaterService.exception.ShowAlreadyExistException;
 import com.alpha.theaterService.exception.ShowNotExistException;
 import com.alpha.theaterService.exception.TheaterAlreadyExistWithContactException;
 import com.alpha.theaterService.exception.TheaterNotExistException;
 import com.alpha.theaterService.repository.AdminRepository;
+import com.alpha.theaterService.repository.SeatRepository;
 import com.alpha.theaterService.repository.ShowRepository;
 import com.alpha.theaterService.repository.TheaterRepository;
 
@@ -318,5 +321,32 @@ public class Theaterservice {
 
 			    return new ResponseEntity<>(rs, HttpStatus.OK);
 	     	}
+		
+//			@Transactional
+		public List<Seat> lockSeats(long showId, List<String> seatNumbers) {
+
+			for (int i = 0; i < seatNumbers.size(); i++) {
+			    seatNumbers.set(i, seatNumbers.get(i).toUpperCase());
+			}
+		    List<Seat> seats =
+		            seatRepo.findByShow_IdAndSeatnoIn(showId, seatNumbers);
+
+		    if (seats.size() != seatNumbers.size()) {
+		        throw new SeatNotFoundException("SELECTED SEATS NOT FOUND");
+		    }
+		    for (Seat seat : seats) {
+
+		    	if (!seat.getStatus().equalsIgnoreCase("AVAILABLE")) {
+		    	    throw new SeatNotAvailableException(
+		    	            seat.getSeatno() + " is not available");
+		    	}
+		    }
+		    for (Seat seat : seats) {
+		        seat.setStatus("LOCKED");
+		    }
+		    seatRepo.saveAll(seats);
+		    return seats;
+		}
+		
 		}
 

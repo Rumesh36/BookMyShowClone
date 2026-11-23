@@ -7,16 +7,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
-
+import com.alpha.customerService.dto.BookSeatDto;
 import com.alpha.customerService.dto.CreateCustomerDto;
 import com.alpha.customerService.dto.MovieDto;
 import com.alpha.customerService.dto.ResponseStructure;
 import com.alpha.customerService.dto.SeatDto;
 import com.alpha.customerService.entity.Customer;
+import com.alpha.customerService.entity.Ticket;
 import com.alpha.customerService.service.Customerservice;
 
 
@@ -55,5 +56,26 @@ public class CustomerController {
 	    public ResponseEntity<ResponseStructure<List<SeatDto>>> getAvailableSeats(@RequestParam long id) {
 	        return cs. findAvailableSeats(id, "AVAILABLE");
 	    }
-	
+	 @PostMapping("/customer/bookseat")
+	    public ResponseEntity<Ticket> bookSeats(@RequestBody BookSeatDto dto) {
+
+	        Ticket ticket = cs.bookSeats(
+	                dto.getCustomerid(),
+	                dto.getShowid(),
+	                dto.getSeat()
+	        );
+
+	        return ResponseEntity.ok(ticket);
+	    }
+	  
+//	 book ticket and pay
+	    @PutMapping("/customer/bookticket/pay")
+	    public ResponseEntity<Ticket> bookTicketPayment(
+	            @RequestParam long ticketId) {
+
+	        Ticket ticket = cs.bookTicketPayment(ticketId);
+
+	        return ResponseEntity.ok(ticket);
+	    }
+	 
 }

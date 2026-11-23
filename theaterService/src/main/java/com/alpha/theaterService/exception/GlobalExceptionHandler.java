@@ -70,5 +70,25 @@ public class GlobalExceptionHandler {
 		
 		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
 	}
+	
+	@ExceptionHandler(SeatNotFoundException.class)
+	public ResponseEntity<ResponseStructure<String>> handleSeatNotFpun(){
+		ResponseStructure<String> rs = new ResponseStructure<String>();
+		rs.setStatuscode(HttpStatus.NOT_FOUND.value());
+		rs.setMessage("seat is not found");
+		rs.setData("");
+		
+		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
+	}
+	
+	@ExceptionHandler(SeatNotAvailableException.class)
+	public ResponseEntity<ResponseStructure<String>> handleSeatNotAvailable(){
+		ResponseStructure<String> rs = new ResponseStructure<String>();
+		rs.setStatuscode(HttpStatus.NOT_FOUND.value());
+		rs.setMessage("seat is not available");
+		rs.setData("");
+		
+		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
+	}
 
 }

@@ -69,5 +69,4 @@ public class MovieDto {
 	public void setLanguages(String languages) {
 		this.languages = languages;
 	}
-	
 }
