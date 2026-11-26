@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.alpha.customerService.dto.BookSeatDto;
+import com.alpha.customerService.dto.ConfirmTicketDto;
 import com.alpha.customerService.dto.CreateCustomerDto;
 import com.alpha.customerService.dto.MovieDto;
 import com.alpha.customerService.dto.ResponseStructure;
@@ -45,35 +46,38 @@ public class CustomerController {
 		return cs.deleteCustomer(id);
 	}
 	
-	
+//	find movie by name 
 	 @GetMapping("/customer/findmovie")
 	    public  ResponseEntity<ResponseStructure<List<MovieDto>>> findMovieByName(@RequestParam String name){
 		 
 	    	return cs.findMovieByName(name);
 	    }
 	
+//	 available seats / select seats
 	 @GetMapping("/customer/shows/seats/available")
 	    public ResponseEntity<ResponseStructure<List<SeatDto>>> getAvailableSeats(@RequestParam long id) {
-	        return cs. findAvailableSeats(id, "AVAILABLE");
+	        return cs. findAvailableSeats(id);
 	    }
+	 
+//	 book seats / freezee
 	 @PostMapping("/customer/bookseat")
-	    public ResponseEntity<Ticket> bookSeats(@RequestBody BookSeatDto dto) {
+	    public ResponseEntity<ConfirmTicketDto> bookSeats(@RequestBody BookSeatDto dto) {
 
-	        Ticket ticket = cs.bookSeats(
+		 ConfirmTicketDto result = cs.bookSeats(
 	                dto.getCustomerid(),
 	                dto.getShowid(),
 	                dto.getSeat()
 	        );
 
-	        return ResponseEntity.ok(ticket);
+	        return ResponseEntity.ok(result);
 	    }
 	  
 //	 book ticket and pay
-	    @PutMapping("/customer/bookticket/pay")
+	    @PutMapping("/customer/confirmticket/pay")
 	    public ResponseEntity<Ticket> bookTicketPayment(
-	            @RequestParam long ticketId) {
+	            @RequestParam long custid) {
 
-	        Ticket ticket = cs.bookTicketPayment(ticketId);
+	        Ticket ticket = cs. confirmTicketAndPay(custid);
 
 	        return ResponseEntity.ok(ticket);
 	    }

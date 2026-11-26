@@ -1,4 +1,4 @@
-package com.alpha.theaterService.service;
+package com.alpha.theaterService.exception;
 
 public interface ShowNotFoundException {
 

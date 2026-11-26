@@ -31,6 +31,8 @@ import com.alpha.theaterService.repository.SeatRepository;
 import com.alpha.theaterService.repository.ShowRepository;
 import com.alpha.theaterService.repository.TheaterRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class Theaterservice {
 	 @Autowired
@@ -235,7 +237,8 @@ public class Theaterservice {
 			return new ResponseEntity<ResponseStructure<List<Show>>>(rs,HttpStatus.FOUND);
 			
 		   }
-
+		
+// find Show by id
 		public ResponseEntity<ResponseStructure<Show>> findShowsById(Long id) {
 			Optional<Show> optShow = showrepo.findById(id);
 			if(!optShow.isPresent()) {
@@ -249,6 +252,7 @@ public class Theaterservice {
 			return new ResponseEntity<ResponseStructure<Show>>(rs,HttpStatus.FOUND);
 		}
 
+//		update the show by id
 		public ResponseEntity<ResponseStructure<Show>> updateShowById(long id, UpdateShowDto t) {
 		 
 			Optional<Show> optionalShow = showrepo.findById(id);
@@ -269,6 +273,7 @@ public class Theaterservice {
 			return new ResponseEntity<ResponseStructure<Show>>(rs,HttpStatus.OK);
 	     	}
 
+//		find movie by name
 		public ResponseEntity<ResponseStructure<List<Movie>>> findMovieByName(String name) {
 			
 			List<Movie> movie =adminrepo.findByTitleContainsIgnoreCase(name);
@@ -322,7 +327,7 @@ public class Theaterservice {
 			    return new ResponseEntity<>(rs, HttpStatus.OK);
 	     	}
 		
-//			@Transactional
+	@Transactional
 		public List<Seat> lockSeats(long showId, List<String> seatNumbers) {
 
 			for (int i = 0; i < seatNumbers.size(); i++) {

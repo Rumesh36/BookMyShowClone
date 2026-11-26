@@ -21,7 +21,6 @@ public class MovieDto {
 	
 
 
-
 	public long getId() {
 		return id;
 	}

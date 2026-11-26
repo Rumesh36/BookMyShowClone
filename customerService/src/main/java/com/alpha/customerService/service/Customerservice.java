@@ -4,12 +4,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -17,6 +20,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 
 import com.alpha.customerService.dto.BookSeatDto;
+import com.alpha.customerService.dto.ConfirmTicketDto;
 import com.alpha.customerService.dto.CreateCustomerDto;
 import com.alpha.customerService.dto.MovieDto;
 import com.alpha.customerService.dto.ResponseStructure;
@@ -26,11 +30,14 @@ import com.alpha.customerService.entity.Customer;
 import com.alpha.customerService.entity.Ticket;
 import com.alpha.customerService.exception.CustomerAlreadyExistException;
 import com.alpha.customerService.exception.CustomerNotExistException;
+import com.alpha.customerService.exception.PaymentFailedException;
 import com.alpha.customerService.exception.SeatNotAvailableException;
 import com.alpha.customerService.exception.SeatNotFoundException;
 import com.alpha.customerService.exception.TicketNotFoundException;
 import com.alpha.customerService.repository.CustomerRepository;
 import com.alpha.customerService.repository.TicketRepository;
+
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class Customerservice {
@@ -40,6 +47,12 @@ public class Customerservice {
     
     @Autowired
     private TicketRepository ticketRepo;
+    
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
+    
+    @Autowired
+    private ObjectMapper objectMapper;
 
 //    create
     public ResponseEntity<ResponseStructure<Customer>> createCustomerAccount(
@@ -130,11 +143,14 @@ public class Customerservice {
 	}
 	
 //	list of seats from theater sevice.
+	
+	public ResponseEntity<ResponseStructure<List<SeatDto>>> findAvailableSeats(
+	        long id) {
 
-	public ResponseEntity<ResponseStructure<List<SeatDto>>> findAvailableSeats(long id, String status) {
-
-	    String url = "http://localhost:8080/shows/seats/available?id=" + id;
-
+	    String url = "http://localhost:8080/shows/seats/available?id="
+	            + id;
+         
+	    
 	    ResponseEntity<ResponseStructure<List<SeatDto>>> response =
 	            restTemplate.exchange(
 	                    url,
@@ -142,22 +158,47 @@ public class Customerservice {
 	                    null,
 	                    new ParameterizedTypeReference<ResponseStructure<List<SeatDto>>>() {}
 	            );
+	    
+	    List<SeatDto> seats = response.getBody().getData();
 
-	    return response;
+	    List<SeatDto> availableSeats = new ArrayList<>();
+
+	    for (SeatDto seat : seats) {
+
+	        String key = getSeatKey(id, seat.getSeatno());
+
+	        // Checking  seat is locked in Redis
+	        String value = redisTemplate.opsForValue().get(key);
+
+	        if (value == null) {
+	            availableSeats.add(seat);
+	        }
+	    }
+
+	    // 4. Return filtered seats
+	    return ResponseEntity.ok(
+	            new ResponseStructure<>(
+	                    HttpStatus.OK.value(),
+	                    "AVAILABLE SEATS FETCHED SUCCESSFULLY",
+	                    availableSeats
+	            )
+	    );
 	}
 	
-//	book seat
-	public Ticket bookSeats(long customerId, long showId, List<String> seats) {
+	
+//	book seat 
+	public ConfirmTicketDto bookSeats(long customerId, long showId, List<String> seats) {
 
-	    // 1. Find customer
+	    //  Find customer
 	    Customer customer = customerRepo.findById(customerId)
 	            .orElseThrow(() ->
 	                new CustomerNotExistException("CUSTOMER NOT FOUND"));
 
 	    try {
 
-	        // 2. Get show details
-	        String showUrl = "http://localhost:8080/theater/findShow?id=" + showId;
+	        // Get show details
+	        String showUrl =
+	                "http://localhost:8080/theater/findShow?id=" + showId;
 
 	        ResponseEntity<ResponseStructure<ShowDto>> showResponse =
 	                restTemplate.exchange(
@@ -169,59 +210,216 @@ public class Customerservice {
 
 	        ShowDto show = showResponse.getBody().getData();
 
-	        // 3. Lock selected seats
-	        String seatUrl = "http://localhost:8080/shows/seats/lock?showId=" + showId;
+	        // Get available seats from Theater Service
+	        String seatUrl =
+	                "http://localhost:8080/shows/seats/available?id=" + showId;
+	        
 
-	        ResponseEntity<List<SeatDto>> seatResponse =
+	        ResponseEntity<ResponseStructure<List<SeatDto>>> seatResponse =
 	                restTemplate.exchange(
 	                        seatUrl,
-	                        HttpMethod.POST,
-	                        new HttpEntity<>(seats),
-	                        new ParameterizedTypeReference<List<SeatDto>>() {}
+	                        HttpMethod.GET,
+	                        null,
+	                        new ParameterizedTypeReference<ResponseStructure<List<SeatDto>>>() {}
 	                );
 
-	        List<SeatDto> lockedSeats = seatResponse.getBody();
+	        List<SeatDto> availableSeats = seatResponse.getBody().getData();
 
-	        Ticket ticket = new Ticket(
-	                customer.getName(),
-	                String.join(",", seats),
-	                show.getTime(),
-	                show.getTitle(),
-	                show.getScreenno(),
-	                show.getPrice() * seats.size(),
-	                show.getDate(),
-	                show.getLanguage(),
-	                LocalDate.now(),
-	                false
-	        );
+	        //  Validate selected seats
+	        for (String selectedSeat : seats) {
 
-	        // 5. Save ticket
-	        return ticketRepo.save(ticket);
+	            boolean found = false;
 
-	    } catch (HttpClientErrorException.Conflict e) {
+	            for (SeatDto seat : availableSeats) {
 
-	        throw new SeatNotAvailableException(
-	                "SELECTED SEAT IS NOT AVAILABLE");
+	                if (seat.getSeatno().equalsIgnoreCase(selectedSeat)) {
+	                    found = true;
+	                    break;
+	                }
+	            }
 
-	    } catch (HttpClientErrorException.NotFound e) {
+	            if (!found) {
+	                throw new SeatNotAvailableException(
+	                        selectedSeat + " SEAT DOES NOT EXIST OR IS NOT AVAILABLE");
+	            }
+	        }
 
-	        throw new SeatNotFoundException(
-	                "SELECTED SEATS NOT FOUND");
+	        //  Freeze seats in Redis
+	        String value = "customer:" + customerId;
+
+	        List<String> lockedKeys = new ArrayList<>();
+
+	        try {
+
+	            for (String seat : seats) {
+
+	                String key = getSeatKey(showId, seat);
+
+	                Boolean result = redisTemplate.opsForValue()
+	                        .setIfAbsent(key, value, Duration.ofSeconds(30));
+
+	                if (!Boolean.TRUE.equals(result)) {
+
+	                    throw new SeatNotAvailableException(
+	                            seat + " IS ALREADY RESERVED");
+	                }
+
+	                lockedKeys.add(key);
+	            }
+
+	            // Create ConfirmTicketDto
+	            ConfirmTicketDto dto = new ConfirmTicketDto();
+
+	            dto.setMoviename(show.getTitle());
+	            dto.setDate(show.getDate());
+	            dto.setTime(show.getTime());
+	            dto.setLanguage(show.getLanguage());
+	            dto.setNoOfSeats(seats.size());
+	            dto.setSeatno(String.join(",", seats));
+	            dto.setShowId(showId);
+
+	            dto.setTicketPrice(show.getPrice());
+	            dto.setConvenienceFees(0.0);
+	            dto.setTheatreName("Not Available");
+	            dto.setScreenNo(show.getScreennumber());
+
+	            double totalPrice =
+	                    (show.getPrice() * seats.size()) + dto.getConvenienceFees();
+
+	            dto.setTotalPrice(totalPrice);
+	            dto.setCustomer(customer.getName());
+	            dto.setCustomerNo(String.valueOf(customer.getPhone()));
+
+	            //  Store confirmation details in Redis
+	            String confirmKey = "confirmticket:" + customerId;
+
+	            String json = objectMapper.writeValueAsString(dto);
+
+	            redisTemplate.opsForValue().set(
+	                    confirmKey,
+	                    json,
+	                    Duration.ofSeconds(30)
+	            );
+
+	            return dto;
+
+	        } catch (SeatNotAvailableException e) {
+
+	            // Release locks created by this booking attempt
+	            for (String key : lockedKeys) {
+
+	                String existingValue =
+	                        redisTemplate.opsForValue().get(key);
+
+	                if (value.equals(existingValue)) {
+	                    redisTemplate.delete(key);
+	                }
+	            }
+
+	            throw e;
+
+	        } catch (Exception e) {
+
+	            // Release locks if confirmation creation fails
+	            for (String key : lockedKeys) {
+
+	                String existingValue =
+	                        redisTemplate.opsForValue().get(key);
+
+	                if (value.equals(existingValue)) {
+	                    redisTemplate.delete(key);
+	                }
+	            }
+
+	            throw new RuntimeException(
+	                    "TICKET CONFIRMATION FAILED: " + e.getMessage());
+	        }
+
+	    } catch (SeatNotAvailableException e) {
+	        throw e;
 	    }
 	}
-		public Ticket bookTicketPayment(long ticketId) {
+	
+//	helper method to get seatss
+	private String getSeatKey(long showId, String seatNo) {
+		
+	    return "lockseat:" + showId + ":" + seatNo.toUpperCase();
+	}
+	
+	
+//	confirm ticket and pay
+	public Ticket confirmTicketAndPay(long custId) {
 
-		    Ticket ticket = ticketRepo.findById((int) ticketId)
-		            .orElseThrow(() ->
-		                new TicketNotFoundException("TICKET NOT FOUND"));
+	    //Find confirmation details in Redis
+	    String confirmKey = "confirmticket:" + custId;
 
-		    // Simulated payment
-		    boolean paymentSuccess = true;
+	    String json = redisTemplate.opsForValue().get(confirmKey);
 
-		    if (paymentSuccess) {
-		        ticket.setPaymentStatus(paymentSuccess);
-		    }
+	    if (json == null) {
+	        throw new RuntimeException(
+	                "TICKET CONFIRMATION EXPIRED OR NOT FOUND");
+	    }
 
-		    return ticketRepo.save(ticket);
-		}
+	    try {
+
+	        // Convert JSON into ConfirmTicketDto
+	        ConfirmTicketDto dto =
+	                objectMapper.readValue(json, ConfirmTicketDto.class);
+
+	        // Check whether all selected seats are still frozen
+	        String[] seats = dto.getSeatno().split(",");
+
+	        for (String seat : seats) {
+
+	            String key = getSeatKey(dto.getShowId(), seat);
+
+	            String value = redisTemplate.opsForValue().get(key);
+
+	            if (!("customer:" + custId).equals(value)) {
+	                throw new SeatNotAvailableException(
+	                        seat + " RESERVATION EXPIRED");
+	            }
+	        }
+
+	       
+	        boolean payment = true;
+
+	        if (payment) {
+
+	            //  Create final Ticket
+	            Ticket ticket = new Ticket(
+	                    dto.getCustomer(),
+	                    dto.getSeatno(),
+	                    dto.getTime(),
+	                    dto.getMoviename(),
+	                    dto.getScreenNo(),
+	                    dto.getTotalPrice(),
+	                    dto.getDate(),
+	                    dto.getLanguage(),
+	                    LocalDate.now(),
+	                    true
+	            );
+
+	            Ticket savedTicket = ticketRepo.save(ticket);
+
+	            //  Keep the seats frozen after successful payment
+	            for (String seat : seats) {
+	                String key =getSeatKey(dto.getShowId(), seat);
+	                redisTemplate.persist(key);
+	            }
+
+	            // Remove confirmation details from Redis
+	            redisTemplate.delete(confirmKey);
+
+	            return savedTicket;
+	        }
+
+	        throw new PaymentFailedException("payment failed try again");
+
+	    } 
+	    catch (Exception e) {
+	        throw new RuntimeException(
+	                "PAYMENT PROCESSING FAILED: " + e.getMessage());
+	    }
+	}
 	}

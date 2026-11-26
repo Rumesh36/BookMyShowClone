@@ -7,6 +7,7 @@ public class BookSeatDto {
 	private long customerid;
     private long showid;
     private List<String>seat;
+    
 	public long getCustomerid() {
 		return customerid;
 	}

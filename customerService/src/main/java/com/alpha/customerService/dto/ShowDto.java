@@ -7,7 +7,7 @@ public class ShowDto {
     private int id;
     private String title;
     private String language;
-    private int screenno;
+    private int screennumber;
     private LocalTime time;
     private LocalDate date;
     private Double price;
@@ -29,11 +29,11 @@ public class ShowDto {
 	public void setLanguage(String language) {
 		this.language = language;
 	}
-	public int getScreenno() {
-		return screenno;
+	public int getScreennumber() {
+		return screennumber;
 	}
-	public void setScreenno(int screenno) {
-		this.screenno = screenno;
+	public void setScreennumber(int screennumber) {
+		this.screennumber = screennumber;
 	}
 	public LocalTime getTime() {
 		return time;
