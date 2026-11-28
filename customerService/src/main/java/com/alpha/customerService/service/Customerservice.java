@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
@@ -16,7 +17,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
+
 import org.springframework.http.ResponseEntity;
 
 import com.alpha.customerService.dto.BookSeatDto;
@@ -30,6 +31,7 @@ import com.alpha.customerService.entity.Customer;
 import com.alpha.customerService.entity.Ticket;
 import com.alpha.customerService.exception.CustomerAlreadyExistException;
 import com.alpha.customerService.exception.CustomerNotExistException;
+import com.alpha.customerService.exception.NoLockedSeatsFoundException;
 import com.alpha.customerService.exception.PaymentFailedException;
 import com.alpha.customerService.exception.SeatNotAvailableException;
 import com.alpha.customerService.exception.SeatNotFoundException;
@@ -350,43 +352,41 @@ public class Customerservice {
 //	confirm ticket and pay
 	public Ticket confirmTicketAndPay(long custId) {
 
-	    //Find confirmation details in Redis
 	    String confirmKey = "confirmticket:" + custId;
 
 	    String json = redisTemplate.opsForValue().get(confirmKey);
 
 	    if (json == null) {
-	        throw new RuntimeException(
-	                "TICKET CONFIRMATION EXPIRED OR NOT FOUND");
+	        throw new TicketNotFoundException("TICKET CONFIRMATION EXPIRED OR NOT FOUND");
 	    }
 
 	    try {
 
-	        // Convert JSON into ConfirmTicketDto
 	        ConfirmTicketDto dto =
 	                objectMapper.readValue(json, ConfirmTicketDto.class);
 
-	        // Check whether all selected seats are still frozen
 	        String[] seats = dto.getSeatno().split(",");
 
+	        String lockValue = "customer:" + custId;
+
+	        // 1. Check Redis seat locks
 	        for (String seat : seats) {
 
-	            String key = getSeatKey(dto.getShowId(), seat);
+	            String key = getSeatKey(dto.getShowId(), seat.trim());
 
 	            String value = redisTemplate.opsForValue().get(key);
 
-	            if (!("customer:" + custId).equals(value)) {
+	            if (!lockValue.equals(value)) {
 	                throw new SeatNotAvailableException(
 	                        seat + " RESERVATION EXPIRED");
 	            }
 	        }
 
-	       
+	     
 	        boolean payment = true;
 
 	        if (payment) {
 
-	            //  Create final Ticket
 	            Ticket ticket = new Ticket(
 	                    dto.getCustomer(),
 	                    dto.getSeatno(),
@@ -396,30 +396,115 @@ public class Customerservice {
 	                    dto.getTotalPrice(),
 	                    dto.getDate(),
 	                    dto.getLanguage(),
+	                    dto.getShowId(),
 	                    LocalDate.now(),
 	                    true
+	                   
 	            );
 
 	            Ticket savedTicket = ticketRepo.save(ticket);
 
-	            //  Keep the seats frozen after successful payment
-	            for (String seat : seats) {
-	                String key =getSeatKey(dto.getShowId(), seat);
-	                redisTemplate.persist(key);
+	            try {
+
+	                // Send selected seats to Theater Service
+	                List<String> seatNumbers = new ArrayList<>();
+
+	                for (String seat : seats) {
+	                    seatNumbers.add(seat.trim().toUpperCase());
+	                }
+
+	                String seatUrl =
+	                        "http://localhost:8080/shows/seats/lock?showId="
+	                                + dto.getShowId();
+
+	                HttpEntity<List<String>> request =
+	                        new HttpEntity<>(seatNumbers);
+
+	                restTemplate.exchange(
+	                        seatUrl,
+	                        HttpMethod.POST,
+	                        request,
+	                        String.class
+	                );
+
+	            } catch (Exception e) {
+
+	                ticketRepo.delete(savedTicket);
+
+	                throw e;
 	            }
 
-	            // Remove confirmation details from Redis
+	            // Delete temporary Redis locks
+	            for (String seat : seats) {
+
+	                String key = getSeatKey(dto.getShowId(), seat.trim());
+
+	                String value = redisTemplate.opsForValue().get(key);
+
+	                if (lockValue.equals(value)) {
+	                    redisTemplate.delete(key);
+	                }
+	            }
+
+	            // 6. Delete confirmation details
 	            redisTemplate.delete(confirmKey);
 
 	            return savedTicket;
 	        }
 
-	        throw new PaymentFailedException("payment failed try again");
+	        throw new PaymentFailedException("PAYMENT FAILED");
 
-	    } 
-	    catch (Exception e) {
-	        throw new RuntimeException(
+	    } catch (SeatNotAvailableException e) {
+
+	        throw e;
+
+	    } catch (Exception e) {
+
+	        throw new PaymentFailedException(
 	                "PAYMENT PROCESSING FAILED: " + e.getMessage());
 	    }
 	}
+	
+//	cancel
+	public ResponseEntity<ResponseStructure<List<SeatDto>>> cancelSeatSelection(long custId) {
+
+	    String customer = "customer:" + custId;
+
+	    // Get all locked seat keys from Redis
+	    Set<String> keys = redisTemplate.keys("lockseat:*");
+
+	    Long showId = null;
+
+	    // Find seats locked by this customer
+	    if (keys != null) {
+
+	        for (String key : keys) {
+
+	            String value = redisTemplate.opsForValue().get(key);
+
+	            if (customer.equals(value)) {
+
+	                // Extract showId from Redis key
+	                // Example: lockseat:502:F6
+	                String[] parts = key.split(":");
+
+	                showId = Long.parseLong(parts[1]);
+
+	                // 3. Remove seat lock
+	                redisTemplate.delete(key);
+	            }
+	        }
+	    }
+
+	    //  Remove confirmation details
+	    redisTemplate.delete("confirmticket:" + custId);
+
+	    //Check whether any locked seats were found
+	    if (showId == null) {
+	        throw new NoLockedSeatsFoundException("NO LOCKED SEATS FOUND");
+	    }
+
+	    //Return updated available seats
+	    return findAvailableSeats(showId);
 	}
+}

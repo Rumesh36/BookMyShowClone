@@ -23,7 +23,6 @@ public class TheaterServiceApplication {
 	        RedisTemplate<String, Object> template = new RedisTemplate<>();
 
 	        template.setConnectionFactory(connectionFactory);
-
 	        template.setKeySerializer(new StringRedisSerializer());
 	        template.setValueSerializer(new StringRedisSerializer());
 

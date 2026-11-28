@@ -94,4 +94,16 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
     
+    @ExceptionHandler(NoLockedSeatsFoundException.class)
+    public ResponseEntity<ResponseStructure<String>> handleLockedSeats() {
+
+        ResponseStructure<String> response = new ResponseStructure<>();
+
+        response.setStatuscode(HttpStatus.NOT_FOUND.value());
+        response.setMessage("No locked seats found ");
+        response.setData(null);
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+    
 }

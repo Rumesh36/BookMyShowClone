@@ -1,7 +1,8 @@
 package com.alpha.theaterService.dto;
 
 public class CreateMovieDto {
-
+    
+	private Long id;
 	private String title;
 	private String description;
 	private String movieCast;
@@ -38,6 +39,13 @@ public class CreateMovieDto {
 	public void setLanguages(String languages) {
 		this.languages = languages;
 	}
+	public Long getId() {
+		return id;
+	}
+	public void setId(Long id) {
+		this.id = id;
+	}
+	
 	
 	
 	

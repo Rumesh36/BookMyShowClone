@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ import com.alpha.theaterService.dto.CreateShowdto;
 import com.alpha.theaterService.dto.CreateTheaterDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.UpdateShowDto;
+import com.alpha.theaterService.dto.UpdateTheaterDto;
 import com.alpha.theaterService.entity.Movie;
 import com.alpha.theaterService.entity.Seat;
 import com.alpha.theaterService.entity.Show;
@@ -86,11 +88,13 @@ public class TheaterController {
     	return tser.buyTickets(moviename,language, date);
     }
     
+
     @GetMapping("/shows/seats/available")
     public ResponseEntity<ResponseStructure<List<Seat>>> getAvailableSeats(@RequestParam long id) {
         return tser. findAvailableSeats(id, "AVAILABLE");
     }
     
+//    freezee seats 
     @PostMapping("/shows/seats/lock")
     public ResponseEntity<List<Seat>> lockSeats(
             @RequestParam long showId,
@@ -101,4 +105,62 @@ public class TheaterController {
         return ResponseEntity.ok(seats);
     }
     
+//    update theater
+    @PatchMapping("/theater/updateAccount")
+    public ResponseEntity<ResponseStructure<Theater>> updateAccount(
+    		@RequestParam long theaterId,
+    		@RequestBody UpdateTheaterDto theaterdto){
+    	
+    	return tser.updateAccount(theaterId,theaterdto);
+    }
+    
+//    delete show by theater id and showid
+    @DeleteMapping("/theater/show/delete")
+    public ResponseEntity<ResponseStructure<Show>> deleteShow(
+            @RequestParam long theaterid,
+            @RequestParam long showid) {
+
+        return tser.deleteShow(theaterid, showid);
+    }
+    
+//    search show by date and show id
+    @GetMapping("/theater/show/findByDate")
+    public ResponseEntity<ResponseStructure<List<Show>>> findShowsByDate(
+            @RequestParam long theaterid,
+            @RequestParam LocalDate date) {
+        ResponseStructure<List<Show>> response =
+                tser.findShowsByDate(theaterid, date);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+    
+//    search movie by theater id and name
+    @GetMapping("/theater/show/findByMovie")
+    public ResponseEntity<ResponseStructure<List<Show>>> findShowsByMovie(
+            @RequestParam long theaterid,
+            @RequestParam String title) {
+
+        ResponseStructure<List<Show>> response =
+                tser.findShowsByMovie(theaterid, title);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }    
+    
+//    find by screen no and theater
+    @GetMapping("/theater/show/findByScreen")
+    public ResponseEntity<ResponseStructure<List<Show>>> findShowsByScreen(
+            @RequestParam long theaterid,
+            @RequestParam int screenno) {
+
+        return tser.findShowsByScreen(theaterid, screenno);
+    }
+    
+//    get show deatils
+    
+    @GetMapping("/theater/show/getShowDetails")
+    public ResponseEntity<ResponseStructure<Show>> getShowDetails(
+            @RequestParam long theaterid,
+            @RequestParam long showid) {
+
+        return tser.getShowDetails(theaterid, showid);
+    }
 }

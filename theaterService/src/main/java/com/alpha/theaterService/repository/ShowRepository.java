@@ -26,4 +26,12 @@ public interface ShowRepository extends JpaRepository<Show, Long>{
 			 String moviename,
 			 String language,
 			LocalDate date);
+	 
+	 List<Show> findByTheater_IdAndDate(long theaterId, LocalDate date);
+	 
+	 List<Show> findByTheater_IdAndTitleContainingIgnoreCase(
+	            long theaterId, String title);
+	 
+	 List<Show> findByTheater_IdAndScreennumber(
+		        long theaterid, int screennumber);
 }

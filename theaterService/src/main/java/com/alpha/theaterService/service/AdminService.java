@@ -57,7 +57,7 @@ public class AdminService {
 	        Movie movie = movieOptional.get();
 
 	        response.setStatuscode(HttpStatus.OK.value());
-	        response.setMessage("CUSTOMER FOUND SUCCESSFULLY");
+	        response.setMessage("MOVIE FOUND SUCCESSFULLY");
 	        response.setData(movie);
 	        return new ResponseEntity<>(response, HttpStatus.OK);
 	        
@@ -103,5 +103,44 @@ public class AdminService {
 		  return new ResponseEntity<>(rs, HttpStatus.FOUND);
 		
 	}
+//search movie 
+	public ResponseStructure<List<Movie>> findMovieByName(String title) {
+        List<Movie> movies = adminrepo.findByTitleContainsIgnoreCase(title);
 
+        if (movies.isEmpty()) {
+            throw new MovieNotExistException("MOVIE NOT FOUND");
+        }
+
+        ResponseStructure<List<Movie>> response = new ResponseStructure<>();
+
+        response.setStatuscode(200);
+        response.setMessage("MOVIES FOUND SUCCESSFULLY");
+        response.setData(movies);
+
+        return response;
+    }
+	
+//	update movie
+	public ResponseStructure<Movie> updateMovie(CreateMovieDto dto) {
+
+        Movie movie = adminrepo.findById((long) dto.getId())
+                .orElseThrow(() ->
+                    new MovieNotExistException("MOVIE NOT FOUND"));
+
+        movie.setTitle(dto.getTitle());
+        movie.setDescription(dto.getDescription());
+        movie.setCast(dto.getMovieCast());
+        movie.setLanguages(dto.getLanguages());
+        movie.setDuration(dto.getDuration());
+
+        adminrepo.save(movie);
+
+        ResponseStructure<Movie> response = new ResponseStructure<>();
+
+        response.setStatuscode(200);
+        response.setMessage("MOVIE DETAILS UPDATED SUCCESSFULLY");
+        response.setData(movie);
+
+        return response;
+    }
 }

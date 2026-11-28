@@ -81,5 +81,13 @@ public class CustomerController {
 
 	        return ResponseEntity.ok(ticket);
 	    }
+	    
+//	    cancel
+	    @DeleteMapping("/customer/cancelSeatSelection")
+	    public ResponseEntity<ResponseStructure<List<SeatDto>>> cancelSeatSelection(
+	            @RequestParam long custId) {
+	    	
+	               return cs.cancelSeatSelection(custId);
+	    }
 	 
 }

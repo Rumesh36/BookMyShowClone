@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ import com.alpha.theaterService.dto.CreateShowdto;
 import com.alpha.theaterService.dto.CreateTheaterDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.UpdateShowDto;
+import com.alpha.theaterService.dto.UpdateTheaterDto;
 import com.alpha.theaterService.entity.Movie;
 import com.alpha.theaterService.entity.Seat;
 import com.alpha.theaterService.entity.Show;
@@ -216,27 +218,25 @@ public class Theaterservice {
 		
 		
 		
-//		find all showss
+// Find All Shows
 
 		public ResponseEntity<ResponseStructure<List<Show>>> findAllShows(Long id) {
-			
-		    Optional<Theater> optionalTheater = theaterRepo.findById(id);
 
-		    
-		    if (optionalTheater.isEmpty()) {
-		        throw new TheaterNotExistException("theater not exist");
-		    }
-		    
-		    Theater theater = optionalTheater.get();
+		    Theater theater = theaterRepo.findById(id)
+		            .orElseThrow(() ->
+		                    new TheaterNotExistException("Theater not exist"));
+
 		    List<Show> allshows = showrepo.findByTheater(theater);
+
 		    ResponseStructure<List<Show>> rs = new ResponseStructure<>();
-		    
-		    rs.setStatuscode(HttpStatus.FOUND.value());
-			rs.setMessage("All Shows Fetched Sucessfully");
-			rs.setData(allshows);
-			return new ResponseEntity<ResponseStructure<List<Show>>>(rs,HttpStatus.FOUND);
-			
-		   }
+
+		    rs.setStatuscode(HttpStatus.OK.value());
+		    rs.setMessage("All Shows Fetched Successfully");
+		    rs.setData(allshows);
+
+		    return new ResponseEntity<>(rs, HttpStatus.OK);
+		}
+
 		
 // find Show by id
 		public ResponseEntity<ResponseStructure<Show>> findShowsById(Long id) {
@@ -327,6 +327,7 @@ public class Theaterservice {
 			    return new ResponseEntity<>(rs, HttpStatus.OK);
 	     	}
 		
+		
 	@Transactional
 		public List<Seat> lockSeats(long showId, List<String> seatNumbers) {
 
@@ -352,6 +353,182 @@ public class Theaterservice {
 		    seatRepo.saveAll(seats);
 		    return seats;
 		}
-		
-		}
+
+//	update theater Account
+	public ResponseEntity<ResponseStructure<Theater>> updateAccount(
+	        long theaterId, UpdateTheaterDto theaterdto) {
+
+	    Theater theater = theaterRepo.findById(theaterId)
+	            .orElseThrow(() ->
+	                    new TheaterNotExistException("Theater is not found"));
+
+	    if (theaterdto.getName() != null)
+	        theater.setName(theaterdto.getName());
+
+	    if (theaterdto.getDescription() != null)
+	        theater.setDescription(theaterdto.getDescription());
+
+	    if (theaterdto.getCity() != null)
+	        theater.setCity(theaterdto.getCity());
+
+	    if (theaterdto.getContactNum() != null)
+	        theater.setContactNum(theaterdto.getContactNum());
+
+	    if (theaterdto.getMailid() != null)
+	        theater.setMailid(theaterdto.getMailid());
+
+	    if (theaterdto.getTotalscreens() != null)
+	        theater.setTotalscreens(theaterdto.getTotalscreens());
+
+	    if (theaterdto.getStatus() != null)
+	        theater.setStatus(theaterdto.getStatus());
+
+	    if (theaterdto.getAddress() != null)
+	        theater.setAddress(theaterdto.getAddress());
+
+	    theaterRepo.save(theater);
+
+	    ResponseStructure<Theater> rs = new ResponseStructure<>();
+
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("Theater Account Updated successfully");
+	    rs.setData(theater);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+
+
+// Delete Show by showid and theater id
+	
+	public ResponseEntity<ResponseStructure<Show>> deleteShow(long theaterId, long showId) {
+
+	    // Check theater
+	    Theater theater = theaterRepo.findById(theaterId)
+	            .orElseThrow(() ->
+	                    new TheaterNotExistException("Theater is not found"));
+
+	    // Check show
+	    Show show = showrepo.findById(showId)
+	            .orElseThrow(() ->
+	                    new ShowNotExistException("Show is not found"));
+
+	    // checking show belongs to this theater..
+	    if (show.getTheater() == null ||
+	            show.getTheater().getId() != theaterId) {
+	        throw new ShowNotExistException(
+	                "Show does not belong to this theater");
+	    }
+
+	    // Remove show from theater's list
+	    if (theater.getOnplayingShows() != null) {
+	        theater.getOnplayingShows().removeIf(
+	                s -> s.getId() == showId
+	        );
+
+	        theaterRepo.save(theater);
+	    }
+
+	    showrepo.delete(show);
+	    
+	    ResponseStructure<Show> rs = new ResponseStructure<>();
+
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("Show deleted successfully");
+	    rs.setData(show);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+	
+//	find show by date and show id
+	public ResponseStructure<List<Show>> findShowsByDate(long theaterid, LocalDate date) {
+
+	    Theater theater = theaterRepo.findById(theaterid)
+	            .orElseThrow(() -> new TheaterNotExistException("THEATER NOT FOUND"));
+
+	    List<Show> shows = showrepo.findByTheater_IdAndDate(theaterid, date);
+
+	    if (shows.isEmpty()) {
+	        throw new ShowNotExistException("NO SHOWS FOUND ON THIS DATE");
+	    }
+
+	    ResponseStructure<List<Show>> response = new ResponseStructure<>();
+	    response.setStatuscode(200);
+	    response.setMessage("SHOWS FOUND SUCCESSFULLY");
+	    response.setData(shows);
+
+	    return response;
+	}
+//	search movie by theater id and name
+	public ResponseStructure<List<Show>> findShowsByMovie(long theaterid, String title) {
+
+	    theaterRepo.findById(theaterid)
+	            .orElseThrow(() -> new TheaterNotExistException("THEATER NOT FOUND"));
+
+	    List<Show> shows =
+	            showrepo.findByTheater_IdAndTitleContainingIgnoreCase(theaterid, title);
+
+	    if (shows.isEmpty()) {
+	        throw new ShowNotExistException("NO SHOWS FOUND FOR THIS MOVIE");
+	    }
+
+	    ResponseStructure<List<Show>> response = new ResponseStructure<>();
+	    response.setStatuscode(200);
+	    response.setMessage("SHOWS FOUND SUCCESSFULLY");
+	    response.setData(shows);
+
+	    return response;
+	}
+	
+	// find shows by screen
+
+	public ResponseEntity<ResponseStructure<List<Show>>> findShowsByScreen(
+	        long theaterid, int screenno) {
+
+	    Theater theater = theaterRepo.findById(theaterid)
+	            .orElseThrow(() ->
+	                new TheaterNotExistException("THEATER NOT FOUND"));
+
+	    List<Show> shows =
+	            showrepo.findByTheater_IdAndScreennumber(theaterid, screenno);
+
+	    if (shows.isEmpty()) {
+	        throw new ShowNotExistException("NO SHOWS FOUND ON THIS SCREEN");
+	    }
+
+	    ResponseStructure<List<Show>> response = new ResponseStructure<>();
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage("SHOWS FOUND SUCCESSFULLY");
+	    response.setData(shows);
+
+	    return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+	
+//	get show detailsss
+
+	public ResponseEntity<ResponseStructure<Show>> getShowDetails(
+	        long theaterid, long showid) {
+
+	    Theater theater = theaterRepo.findById(theaterid)
+	            .orElseThrow(() ->
+	                new TheaterNotExistException("THEATER NOT FOUND"));
+
+	    Show show = showrepo.findById(showid)
+	            .orElseThrow(() ->
+	                new ShowNotExistException("SHOW NOT FOUND"));
+
+	    if (show.getTheater() == null ||
+	            show.getTheater().getId() != theaterid) {
+	        throw new ShowNotExistException(
+	                "SHOW DOES NOT BELONG TO THIS THEATER");
+	    }
+
+	    ResponseStructure<Show> response = new ResponseStructure<>();
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage("SHOW DETAILS FETCHED SUCCESSFULLY");
+	    response.setData(show);
+
+	    return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+}
+
 
