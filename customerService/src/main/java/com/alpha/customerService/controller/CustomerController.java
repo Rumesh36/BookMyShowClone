@@ -89,5 +89,28 @@ public class CustomerController {
 	    	
 	               return cs.cancelSeatSelection(custId);
 	    }
-	 
+	    
+	    
+//	    ticket purchase history
+	    @GetMapping("/customer/ticketpurchase/history")
+	    public ResponseEntity<ResponseStructure<List<Ticket>>> ticketPurchaseHistory(@RequestParam Long custId){
+	    	return cs.getTicketPurchaseHistory(custId);
+	    }
+	    
+//	get ticket by ticket id    
+	    @GetMapping("/customer/ticketpurchase/find")
+	    public ResponseEntity<ResponseStructure<Ticket>>getTicket(@RequestParam int ticketId){
+	    	return cs.getTicket(ticketId);
+	    }
+	    
+	    
+//	 find Upcoming movies ticket
+	    @GetMapping("/customer/ticketpurchase/upcoming")
+	    public ResponseEntity<ResponseStructure<List<Ticket>>> getUpcomingTickets(
+	            @RequestParam long customerId) {
+
+	        ResponseStructure<List<Ticket>> tickets = cs.getUpcomingTickets(customerId);
+
+	        return ResponseEntity.ok(tickets);
+	    }
 }

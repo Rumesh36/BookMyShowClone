@@ -40,7 +40,6 @@ import com.alpha.customerService.repository.CustomerRepository;
 import com.alpha.customerService.repository.TicketRepository;
 
 import tools.jackson.databind.ObjectMapper;
-
 @Service
 public class Customerservice {
 
@@ -369,7 +368,7 @@ public class Customerservice {
 
 	        String lockValue = "customer:" + custId;
 
-	        // 1. Check Redis seat locks
+	        //Check Redis seat locks
 	        for (String seat : seats) {
 
 	            String key = getSeatKey(dto.getShowId(), seat.trim());
@@ -396,9 +395,9 @@ public class Customerservice {
 	                    dto.getTotalPrice(),
 	                    dto.getDate(),
 	                    dto.getLanguage(),
-	                    dto.getShowId(),
+	                    dto.getShowId(),	                  
 	                    LocalDate.now(),
-	                    true
+	                    custId, true
 	                   
 	            );
 
@@ -445,8 +444,6 @@ public class Customerservice {
 	                    redisTemplate.delete(key);
 	                }
 	            }
-
-	            // 6. Delete confirmation details
 	            redisTemplate.delete(confirmKey);
 
 	            return savedTicket;
@@ -483,20 +480,18 @@ public class Customerservice {
 	            String value = redisTemplate.opsForValue().get(key);
 
 	            if (customer.equals(value)) {
-
-	                // Extract showId from Redis key
-	                // Example: lockseat:502:F6
+	               
 	                String[] parts = key.split(":");
 
 	                showId = Long.parseLong(parts[1]);
 
-	                // 3. Remove seat lock
+	                // Remove seat lock
 	                redisTemplate.delete(key);
 	            }
 	        }
 	    }
 
-	    //  Remove confirmation details
+	   
 	    redisTemplate.delete("confirmticket:" + custId);
 
 	    //Check whether any locked seats were found
@@ -506,5 +501,50 @@ public class Customerservice {
 
 	    //Return updated available seats
 	    return findAvailableSeats(showId);
+	}
+
+	public ResponseEntity<ResponseStructure<List<Ticket>>> getTicketPurchaseHistory(long custId) {
+
+	    List<Ticket> tickets = ticketRepo.findByCustomerId(custId);
+
+	    if (tickets.isEmpty()) {
+	        throw new TicketNotFoundException("NO TICKET HISTORY FOUND");
+	    }
+	    ResponseStructure<List<Ticket>> rs = new ResponseStructure<List<Ticket>>();
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("History fetched successfulyy");
+        rs.setData(tickets);
+	    return new ResponseEntity<ResponseStructure<List<Ticket>>>(rs,HttpStatus.OK);
+	}
+
+//	find ticket
+	public ResponseEntity<ResponseStructure<Ticket>> getTicket(int ticketId) {
+		
+		Ticket ticket = ticketRepo.findById(ticketId)
+				    .orElseThrow(()-> new TicketNotFoundException("ticket not found exception"));
+		
+		ResponseStructure<Ticket> rs = new ResponseStructure<Ticket>();
+		 rs.setStatuscode(HttpStatus.OK.value());
+		 rs.setMessage("Ticket fetched successfulyy");
+	     rs.setData(ticket);
+		 return new ResponseEntity<ResponseStructure<Ticket>>(rs,HttpStatus.OK);
+	}
+	
+//	upcoming moviess
+	public ResponseStructure<List<Ticket>> getUpcomingTickets(long customerId) {
+
+	    List<Ticket> tickets = ticketRepo.findByCustomerIdAndDateGreaterThanEqual(
+	            customerId, LocalDate.now());
+
+	    if (tickets.isEmpty()) {
+	        throw new TicketNotFoundException("NO UPCOMING TICKETS FOUND");
+	    }
+
+	    ResponseStructure<List<Ticket>> structure = new ResponseStructure<>();
+	    structure.setStatuscode(HttpStatus.OK.value());
+	    structure.setMessage("UPCOMING TICKETS FOUND");
+	    structure.setData(tickets);
+
+	    return structure;
 	}
 }

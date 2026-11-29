@@ -29,6 +29,9 @@ public class Ticket {
     private boolean paymentStatus;
     private Long showId;
     
+    
+    private Long customerId;
+    
     public Ticket() {
         super();
     }
@@ -36,7 +39,7 @@ public class Ticket {
     public Ticket(String username, String seatno, LocalTime showtime,
             String moviename, int screenno, double totalamount,
             LocalDate date, String language, Long showId,
-            LocalDate bookingdate,boolean paymentStatus) {
+            LocalDate bookingdate,Long customerId,boolean paymentStatus) {
         super();
         this.username = username;
         this.seatno = seatno;
@@ -49,6 +52,7 @@ public class Ticket {
         this.bookingdate = bookingdate;
         this.paymentStatus=paymentStatus;
         this.showId=showId;
+        this.customerId=customerId;
     }
 
     
@@ -104,7 +108,15 @@ public class Ticket {
         return screenno;
     }
 
-    public void setScreenno(int screenno) {
+    public Long getCustomerId() {
+		return customerId;
+	}
+
+	public void setCustomerId(Long customerId) {
+		this.customerId = customerId;
+	}
+
+	public void setScreenno(int screenno) {
         this.screenno = screenno;
     }
 
