@@ -570,12 +570,10 @@ public class Customerservice {
 	            .orElseThrow(() ->
 	                    new TicketNotFoundException("TICKET NOT FOUND"));
 
-	    // Check payment status
 	    if (!ticket.isPaymentStatus()) {
 	        throw new TicketNotFoundException("TICKET IS NOT CONFIRMED");
 	    }
-
-	    // Check whether already cancelled
+	    
 	    if ("CANCELLED".equalsIgnoreCase(ticket.getCancellationStatus())) {
 	        throw new TicketNotFoundException("TICKET ALREADY CANCELLED");
 	    }
@@ -589,7 +587,6 @@ public class Customerservice {
 	        seatNumbers.add(seat.trim().toUpperCase());
 	    }
 
-	    // Send request to Theater Service to release seats
 	    String url = "http://localhost:8080/shows/seats/cancel?showId="
 	            + ticket.getShowId();
 
@@ -642,8 +639,6 @@ public class Customerservice {
 	
 	
 //	refund status
-	// check refund status
-
 	public ResponseEntity<ResponseStructure<String>> getRefundStatus(int ticketId) {
 
 	    Ticket ticket = ticketRepo.findById(ticketId)
