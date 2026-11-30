@@ -34,6 +34,8 @@ public class Show {
 	@ManyToOne
 	private Theater theater;
 	
+	private String status;
+	
 	@OneToMany(cascade =CascadeType.ALL)
 	private List<Seat> seats;
 	
@@ -150,6 +152,12 @@ public class Show {
 	public void setSeats(List<Seat> seats) {
 		this.seats = seats;
 	}
-	
+	public String getStatus() {
+	    return status;
+	}
+
+	public void setStatus(String status) {
+	    this.status = status;
+	}
 	
 }

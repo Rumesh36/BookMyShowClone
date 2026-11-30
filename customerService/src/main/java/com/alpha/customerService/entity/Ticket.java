@@ -29,6 +29,7 @@ public class Ticket {
     private boolean paymentStatus;
     private Long showId;
     
+    private String cancellationStatus = "NOT_CANCELLED";
     
     private Long customerId;
     
@@ -159,5 +160,14 @@ public class Ticket {
 	public void setPaymentStatus(boolean paymentStatus) {
 		this.paymentStatus = paymentStatus;
 	}
+
+	public String getCancellationStatus() {
+		return cancellationStatus;
+	}
+
+	public void setCancellationStatus(String cancellationStatus) {
+		this.cancellationStatus = cancellationStatus;
+	}
     
+	
 }

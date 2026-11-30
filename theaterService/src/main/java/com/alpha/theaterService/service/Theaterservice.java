@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -154,6 +155,7 @@ public class Theaterservice {
 		    show.setDuration(t.getDuration());
 		    show.setScreennumber(t.getScreenno());
 		    show.setPrice(t.getPrice());
+		    show.setStatus("ACTIVE");
 		    
 		    //to add list of seats
 		    List<Seat> seats = generateSeats(t.getCapacity(), show);
@@ -529,6 +531,53 @@ public class Theaterservice {
 
 	    return new ResponseEntity<>(response, HttpStatus.OK);
 	}
-}
+//	cancel confirmed ticket seats 
+	@Transactional
+	public List<Seat> cancelBookedSeats(long showId, List<String> seatNumbers) {
+
+	    List<Seat> seats =
+	            seatRepo.findByShow_IdAndSeatnoIn(showId, seatNumbers);
+
+	    if (seats.size() != seatNumbers.size()) {
+	        throw new SeatNotFoundException("SELECTED SEATS NOT FOUND");
+	    }
+
+	    for (Seat seat : seats) {
+	        seat.setStatus("AVAILABLE");
+	    }
+
+	    return seatRepo.saveAll(seats);
+	   }
+	
+//	update show status
+	public ResponseEntity<ResponseStructure<Show>> updateShowStatus(
+	        long showId, String status) {
+
+	    Show show = showrepo.findById(showId)
+	            .orElseThrow(() ->
+	                    new ShowNotExistException("SHOW NOT FOUND"));
+
+	    if (status == null ||
+	            (!status.equalsIgnoreCase("ACTIVE")
+	            && !status.equalsIgnoreCase("INACTIVE"))) {
+
+	        throw new IllegalArgumentException(
+	                "INVALID STATUS. USE ACTIVE OR INACTIVE");
+	    }
+
+	    show.setStatus(status.toUpperCase());
+
+	    showrepo.save(show);
+
+	    ResponseStructure<Show> rs = new ResponseStructure<>();
+
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("SHOW STATUS UPDATED SUCCESSFULLY");
+	    rs.setData(show);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+	
+	}
 
 

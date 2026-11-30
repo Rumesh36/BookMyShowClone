@@ -113,4 +113,35 @@ public class CustomerController {
 
 	        return ResponseEntity.ok(tickets);
 	    }
+	    
+//	  ticket status
+	    @GetMapping("/customer/ticketpurchase/status")
+	    public ResponseEntity<ResponseStructure<Ticket>> getTicketStatus(@RequestParam int ticketId){
+	    	
+	    	return cs.getTicketStatus(ticketId);
+	    }
+	    
+//	    cancel confirmed ticket 
+	    @DeleteMapping("/customer/ticket/cancel")
+	    public ResponseEntity<ResponseStructure<Ticket>> cancelTicket(
+	            @RequestParam int ticketId) {
+
+	        return cs.cancelTicket(ticketId);
+	    }
+
+//	    cancellation detailss
+	    @GetMapping("/customer/ticket/cancellation/details")
+	    public ResponseEntity<ResponseStructure<Ticket>> getCancellationDetails(
+	            @RequestParam int ticketId) {
+
+	        return cs.getCancellationDetails(ticketId);
+	    }
+	    
+//	    refund 
+	    @GetMapping("/customer/ticket/refund/status")
+	    public ResponseEntity<ResponseStructure<String>> getRefundStatus(
+	            @RequestParam int ticketId) {
+
+	        return cs.getRefundStatus(ticketId);
+	    }
 }

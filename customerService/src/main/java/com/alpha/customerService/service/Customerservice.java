@@ -547,4 +547,128 @@ public class Customerservice {
 
 	    return structure;
 	}
+
+//	ticket purchase status
+	public ResponseEntity<ResponseStructure<Ticket>> getTicketStatus(int ticketId) {
+		
+		Ticket ticket = ticketRepo.findById(ticketId)
+				.orElseThrow(()-> new TicketNotFoundException("Ticket not found"));
+		
+		ResponseStructure<Ticket> rs = new ResponseStructure<>();
+		rs.setStatuscode(HttpStatus.OK.value());
+		rs.setMessage("Ticket Status : ");
+		rs.setData(ticket);
+		
+		return new ResponseEntity<>(rs,HttpStatus.OK);
+	}
+	
+//	cancel confirm ticket 
+
+	public ResponseEntity<ResponseStructure<Ticket>> cancelTicket(int ticketId) {
+
+	    Ticket ticket = ticketRepo.findById(ticketId)
+	            .orElseThrow(() ->
+	                    new TicketNotFoundException("TICKET NOT FOUND"));
+
+	    // Check payment status
+	    if (!ticket.isPaymentStatus()) {
+	        throw new TicketNotFoundException("TICKET IS NOT CONFIRMED");
+	    }
+
+	    // Check whether already cancelled
+	    if ("CANCELLED".equalsIgnoreCase(ticket.getCancellationStatus())) {
+	        throw new TicketNotFoundException("TICKET ALREADY CANCELLED");
+	    }
+
+	    // Get booked seat numbers
+	    String[] seats = ticket.getSeatno().split(",");
+
+	    List<String> seatNumbers = new ArrayList<>();
+
+	    for (String seat : seats) {
+	        seatNumbers.add(seat.trim().toUpperCase());
+	    }
+
+	    // Send request to Theater Service to release seats
+	    String url = "http://localhost:8080/shows/seats/cancel?showId="
+	            + ticket.getShowId();
+
+	    HttpEntity<List<String>> request = new HttpEntity<>(seatNumbers);
+
+	    restTemplate.exchange(
+	            url,
+	            HttpMethod.PUT,
+	            request,
+	            new ParameterizedTypeReference<List<SeatDto>>() {}
+	    );
+
+	    //  cancellation status
+	    ticket.setCancellationStatus("CANCELLED");
+
+	    Ticket updatedTicket = ticketRepo.save(ticket);
+
+	    ResponseStructure<Ticket> response = new ResponseStructure<>();
+
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage("TICKET CANCELLED SUCCESSFULLY");
+	    response.setData(updatedTicket);
+
+	    return ResponseEntity.ok(response);
+	}
+	
+//	get cancellation detailsss
+	public ResponseEntity<ResponseStructure<Ticket>> getCancellationDetails(int ticketId) {
+
+	    Ticket ticket = ticketRepo.findById(ticketId)
+	            .orElseThrow(() ->
+	                    new TicketNotFoundException("TICKET NOT FOUND"));
+
+	    if (!ticket.isPaymentStatus()) {
+	        throw new TicketNotFoundException("TICKET IS NOT CONFIRMED");
+	    }
+
+	    if ("CANCELLED".equalsIgnoreCase(ticket.getCancellationStatus())) {
+	        throw new TicketNotFoundException("TICKET ALREADY CANCELLED");
+	    }
+
+	    ResponseStructure<Ticket> response = new ResponseStructure<>();
+
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage("TICKET IS ELIGIBLE FOR CANCELLATION");
+	    response.setData(ticket);
+
+	    return ResponseEntity.ok(response);
+	}
+	
+	
+//	refund status
+	// check refund status
+
+	public ResponseEntity<ResponseStructure<String>> getRefundStatus(int ticketId) {
+
+	    Ticket ticket = ticketRepo.findById(ticketId)
+	            .orElseThrow(() -> new TicketNotFoundException("Ticket not found"));
+
+	    String refundStatus;
+
+	    if (!ticket.isPaymentStatus()) {
+	        refundStatus = "NO_REFUND";
+	    }
+	    else if ("CANCELLED".equalsIgnoreCase(ticket.getCancellationStatus())) {
+	        refundStatus = "ELIGIBLE FOR REFUND : REFUND_NOT_INITIATED";
+	    }
+	    else {
+	        refundStatus = "NOT_APPLICABLE";
+	    }
+
+	    ResponseStructure<String> rs = new ResponseStructure<>();
+
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("REFUND STATUS FETCHED SUCCESSFULLY");
+	    rs.setData(refundStatus);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+	
+	
 }
