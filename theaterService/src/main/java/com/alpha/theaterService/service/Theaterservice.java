@@ -5,9 +5,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -47,6 +49,9 @@ public class Theaterservice {
 	 
 	 @Autowired
 	 private SeatRepository seatRepo;
+	 
+	 @Autowired
+	 private RedisTemplate<String, String> redisTemplate;
 
 //	 create theater
 	    public ResponseEntity<ResponseStructure<Theater>> createTheaterAccount(CreateTheaterDto createTheaterDto) {
@@ -578,6 +583,103 @@ public class Theaterservice {
 	    return new ResponseEntity<>(rs, HttpStatus.OK);
 	}
 	
+//	seat occupany startss
+	public ResponseEntity<ResponseStructure<Double>> getShowOccupancy(long showId) {
+
+	    Show show = showrepo.findById(showId)
+	            .orElseThrow(() ->
+	                    new ShowNotExistException("SHOW NOT FOUND"));
+
+	    List<Seat> seats = show.getSeats();
+
+	    int totalSeats = seats.size();
+
+	    long bookedSeats = seats.stream()
+	            .filter(seat -> "LOCKED".equalsIgnoreCase(seat.getStatus()))
+	            .count();
+
+	    double occupancy = totalSeats == 0
+	            ? 0.0
+	            : (bookedSeats * 100.0) / totalSeats;
+
+	    ResponseStructure<Double> rs = new ResponseStructure<>();
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("SHOW OCCUPANCY FETCHED SUCCESSFULLY");
+	    rs.setData(occupancy);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
 	}
+
+	public ResponseEntity<ResponseStructure<List<Seat>>> getSeatLayout(long showId) {
+		Show show = showrepo.findById(showId)
+				.orElseThrow(()-> new ShowNotExistException("show not found"));
+		
+		List<Seat> seats = seatRepo.findByShow_Id(showId);
+
+	    ResponseStructure<List<Seat>> rs = new ResponseStructure<>();
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("SEAT LAYOUT FETCHED SUCCESSFULLY");
+	    rs.setData(seats);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+
+	}
+
+//	get booked seats
+	public ResponseEntity<ResponseStructure<List<Seat>>> getBookedSeats(long showId) {
+		Show show = showrepo.findById(showId)
+				.orElseThrow(()-> new ShowNotExistException("show not found"));
+		
+		List<Seat> seats = seatRepo.findByShow_IdAndStatusIgnoreCase(showId,"LOCKED");
+		ResponseStructure<List<Seat>> rs = new ResponseStructure<>();
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("SEAT LAYOUT FETCHED SUCCESSFULLY");
+	    rs.setData(seats);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+	
+//	get locked seats from reddis
+
+	public ResponseEntity<ResponseStructure<List<String>>> getLockedSeats(long showId) {
+
+	    Set<String> keys = redisTemplate.keys("lockseat:" + showId + ":*");
+
+	    List<String> lockedSeats = new ArrayList<>();
+
+	    if (keys != null) {
+	        for (String key : keys) {
+	            String[] parts = key.split(":");
+
+	            if (parts.length == 3) {
+	                lockedSeats.add(parts[2]);
+	            }
+	        }
+	    }
+
+	    ResponseStructure<List<String>> rs = new ResponseStructure<>();
+	    rs.setStatuscode(HttpStatus.OK.value());
+	    rs.setMessage("LOCKED SEATS FETCHED SUCCESSFULLY");
+	    rs.setData(lockedSeats);
+
+	    return new ResponseEntity<>(rs, HttpStatus.OK);
+	}
+
+//	get seats with status
+	public ResponseEntity<ResponseStructure<List<Seat>>> getSeatsWithStatus(long showId) {
+		
+		Show show = showrepo.findById(showId)
+				.orElseThrow(()-> new ShowNotExistException("SHOW NOT FOUND"));
+		
+		List<Seat> seat = seatRepo.findByShow_Id(showId);
+		ResponseStructure<List<Seat>> rs = new ResponseStructure<List<Seat>>();
+		
+		rs.setStatuscode(HttpStatus.OK.value());
+		rs.setMessage("SEATS FETCHED SUCCESSFULLY");
+		rs.setData(seat);
+        return new ResponseEntity<>(rs,HttpStatus.OK);
+	}
+	
+}
 
 

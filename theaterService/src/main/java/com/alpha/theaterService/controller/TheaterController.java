@@ -183,4 +183,43 @@ public class TheaterController {
 
         return tser.updateShowStatus(showId, status);
     }
+    
+//    seat occupancy stats
+    @GetMapping("/theater/show/occupancy")
+    public ResponseEntity<ResponseStructure<Double>> getShowOccupancy(
+            @RequestParam long showId) {
+
+        return tser.getShowOccupancy(showId);
+    }
+    
+//   complete seat layout
+    @GetMapping("/theater/show/seatLayout")
+    public ResponseEntity<ResponseStructure<List<Seat>>> getSeatLayout(
+            @RequestParam long showId) {
+
+        return tser.getSeatLayout(showId);
+    }
+    
+//  booked seats
+    @GetMapping("/theater/show/bookedSeats")
+    public ResponseEntity<ResponseStructure<List<Seat>>> getBookesSeats(
+            @RequestParam long showId) {
+
+        return tser.getBookedSeats(showId);
+    }
+    
+//    get locked seats from redis 
+    @GetMapping("/theater/show/lockedSeats")
+    public ResponseEntity<ResponseStructure<List<String>>> getLockedSeats(
+            @RequestParam long showId) {
+
+        return tser.getLockedSeats(showId);
+    }
+    
+//    get seats with status
+    @GetMapping("/theater/show/seatStatus")
+    public ResponseEntity<ResponseStructure<List<Seat>>> getSeatsWithStatus(@RequestParam long showId){
+    	
+    	return tser.getSeatsWithStatus(showId);
+    }
 }
