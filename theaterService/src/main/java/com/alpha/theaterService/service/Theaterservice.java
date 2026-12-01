@@ -269,7 +269,7 @@ public class Theaterservice {
 				throw new ShowNotExistException("show not exist exception");
 			}
 			
-			Show updatedShow = new Show();
+			Show updatedShow = optionalShow.get();
 			updatedShow.setTime(t.getTime());
 			updatedShow.setDate(t.getDate());
 			updatedShow.setScreennumber(t.getScreenno());
