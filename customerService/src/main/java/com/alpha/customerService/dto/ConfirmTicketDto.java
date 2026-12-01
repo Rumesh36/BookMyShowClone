@@ -16,7 +16,7 @@ public class ConfirmTicketDto {
     private int screenNo;
     private double totalPrice;
     private String customer;
-    private String customerNo;
+    private Long customerNo;
     private long showId;
 
     public long getShowId() {
@@ -123,11 +123,11 @@ public class ConfirmTicketDto {
         this.customer = customer;
     }
 
-    public String getCustomerNo() {
+    public Long getCustomerNo() {
         return customerNo;
     }
 
-    public void setCustomerNo(String customerNo) {
+    public void setCustomerNo(Long customerNo) {
         this.customerNo = customerNo;
     }
 }

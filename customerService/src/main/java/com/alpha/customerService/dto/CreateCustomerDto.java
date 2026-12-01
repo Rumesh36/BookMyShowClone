@@ -1,10 +1,19 @@
 package com.alpha.customerService.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
 public class CreateCustomerDto {
 
+	
     private String name;
-    private String phone;
+
+    
+    private Long phone;
     private String mail;
+    
+    @Min(value = 10)
+    @Max(value = 70)
     private int age;
     private String gender;
 
@@ -20,11 +29,11 @@ public class CreateCustomerDto {
         this.name = name;
     }
 
-    public String getPhone() {
+    public Long getPhone() {
         return phone;
     }
 
-    public void setPhone(String phone) {
+    public void setPhone(Long phone) {
         this.phone = phone;
     }
 

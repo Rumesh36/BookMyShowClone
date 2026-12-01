@@ -3,7 +3,9 @@ package com.alpha.theaterService.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -584,7 +586,7 @@ public class Theaterservice {
 	}
 	
 //	seat occupany startss
-	public ResponseEntity<ResponseStructure<Double>> getShowOccupancy(long showId) {
+	public ResponseEntity<ResponseStructure<Map<String, Object>>> getShowOccupancy(long showId) {
 
 	    Show show = showrepo.findById(showId)
 	            .orElseThrow(() ->
@@ -593,19 +595,29 @@ public class Theaterservice {
 	    List<Seat> seats = show.getSeats();
 
 	    int totalSeats = seats.size();
-
+        
 	    long bookedSeats = seats.stream()
 	            .filter(seat -> "LOCKED".equalsIgnoreCase(seat.getStatus()))
 	            .count();
+	    
+	    long availableSeat = totalSeats-bookedSeats;
 
 	    double occupancy = totalSeats == 0
 	            ? 0.0
 	            : (bookedSeats * 100.0) / totalSeats;
+	    
+	    Map<String, Object> data = new HashMap<>();
 
-	    ResponseStructure<Double> rs = new ResponseStructure<>();
+	    data.put("totalSeats", totalSeats);
+	    data.put("availableSeats", availableSeat);
+	    data.put("bookedSeats", bookedSeats);
+	    data.put("occupancyPercentage", occupancy);
+	    
+	    
+	    ResponseStructure< Map<String, Object>> rs = new ResponseStructure<>();
 	    rs.setStatuscode(HttpStatus.OK.value());
 	    rs.setMessage("SHOW OCCUPANCY FETCHED SUCCESSFULLY");
-	    rs.setData(occupancy);
+	    rs.setData(data);
 
 	    return new ResponseEntity<>(rs, HttpStatus.OK);
 	}

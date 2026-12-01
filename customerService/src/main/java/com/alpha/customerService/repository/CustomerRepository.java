@@ -8,7 +8,7 @@ import com.alpha.customerService.entity.Customer;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
-	Optional<Customer> findByPhone(String phone);
+	Optional<Customer> findByPhone(Long phone);
 
 //	Optional<Customer> findById(Long id);
 

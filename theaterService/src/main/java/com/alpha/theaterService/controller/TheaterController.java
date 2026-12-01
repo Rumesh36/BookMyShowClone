@@ -2,6 +2,7 @@ package com.alpha.theaterService.controller;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -186,7 +187,7 @@ public class TheaterController {
     
 //    seat occupancy stats
     @GetMapping("/theater/show/occupancy")
-    public ResponseEntity<ResponseStructure<Double>> getShowOccupancy(
+    public ResponseEntity<ResponseStructure<Map<String, Object>>> getShowOccupancy(
             @RequestParam long showId) {
 
         return tser.getShowOccupancy(showId);
@@ -213,7 +214,7 @@ public class TheaterController {
     public ResponseEntity<ResponseStructure<List<String>>> getLockedSeats(
             @RequestParam long showId) {
 
-        return tser.getLockedSeats(showId);
+        return tser	.getLockedSeats(showId);
     }
     
 //    get seats with status

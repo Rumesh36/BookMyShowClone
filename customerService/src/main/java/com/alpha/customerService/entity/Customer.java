@@ -13,14 +13,14 @@ import jakarta.persistence.OneToMany;
 public class Customer {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
     private String name;
 
     private String mail;
 
-    private String phone;
+    private Long phone;
 
     private int age;
 
@@ -58,11 +58,11 @@ public class Customer {
         this.mail = mail;
     }
 
-    public String getPhone() {
+    public Long getPhone() {
         return phone;
     }
 
-    public void setPhone(String phone) {
+    public void setPhone(Long phone) {
         this.phone = phone;
     }
 

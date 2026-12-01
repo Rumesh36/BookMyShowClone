@@ -117,7 +117,7 @@ public class Customerservice {
 			ResponseStructure<Customer> rs = new ResponseStructure<Customer>();
 			rs.setStatuscode(HttpStatus.OK.value());
 			rs.setMessage("Customer deleted successfully");
-			rs.setData(customer);
+			rs.setData(null);
 			return new ResponseEntity<ResponseStructure<Customer>>(rs,HttpStatus.OK);
 		}
 		throw new CustomerNotExistException("customer not exist..");
@@ -289,7 +289,7 @@ public class Customerservice {
 
 	            dto.setTotalPrice(totalPrice);
 	            dto.setCustomer(customer.getName());
-	            dto.setCustomerNo(String.valueOf(customer.getPhone()));
+	            dto.setCustomerNo(customer.getPhone());
 
 	            //  Store confirmation details in Redis
 	            String confirmKey = "confirmticket:" + customerId;
@@ -503,6 +503,7 @@ public class Customerservice {
 	    return findAvailableSeats(showId);
 	}
 
+//	get ticket purchase
 	public ResponseEntity<ResponseStructure<List<Ticket>>> getTicketPurchaseHistory(long custId) {
 
 	    List<Ticket> tickets = ticketRepo.findByCustomerId(custId);
@@ -570,10 +571,12 @@ public class Customerservice {
 	            .orElseThrow(() ->
 	                    new TicketNotFoundException("TICKET NOT FOUND"));
 
+	    // Check payment status
 	    if (!ticket.isPaymentStatus()) {
 	        throw new TicketNotFoundException("TICKET IS NOT CONFIRMED");
 	    }
-	    
+
+	    // Check whether already cancelled
 	    if ("CANCELLED".equalsIgnoreCase(ticket.getCancellationStatus())) {
 	        throw new TicketNotFoundException("TICKET ALREADY CANCELLED");
 	    }
@@ -587,6 +590,7 @@ public class Customerservice {
 	        seatNumbers.add(seat.trim().toUpperCase());
 	    }
 
+	    // Send request to Theater Service to release seats
 	    String url = "http://localhost:8080/shows/seats/cancel?showId="
 	            + ticket.getShowId();
 
@@ -664,6 +668,4 @@ public class Customerservice {
 
 	    return new ResponseEntity<>(rs, HttpStatus.OK);
 	}
-	
-	
 }
