@@ -2,10 +2,14 @@ package com.alpha.customerService.dto;
 
 import java.util.List;
 
+import org.hibernate.validator.constraints.Length;
+
 public class BookSeatDto {
 
 	private long customerid;
     private long showid;
+    
+    @Length(min = 2 , max = 3 , message = "enter the valid seats number ")
     private List<String>seat;
     
 	public long getCustomerid() {
