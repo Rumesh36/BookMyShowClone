@@ -81,8 +81,8 @@ public class TheaterController {
     	return tser.updateShowById(id,t);
     }
     
-//    customer to find movie
-    @GetMapping("findmovie")
+//    customer to find movie by name
+    @GetMapping("/findmovie")
     public ResponseEntity<ResponseStructure<List<Movie>>> findMovieByName(@RequestParam String name){
     	return tser.findMovieByName(name);
     }
