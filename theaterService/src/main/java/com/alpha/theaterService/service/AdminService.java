@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.alpha.theaterService.dto.CreateMovieDto;
 import com.alpha.theaterService.dto.ResponseStructure;
+import com.alpha.theaterService.dto.UpdateMovieDto;
 import com.alpha.theaterService.entity.Movie;
 import com.alpha.theaterService.exception.MovieAlreadyExistException;
 import com.alpha.theaterService.exception.MovieNotExistException;
@@ -120,27 +121,42 @@ public class AdminService {
         return response;
     }
 	
-//	update movie
-	public ResponseStructure<Movie> updateMovie(CreateMovieDto dto) {
+	// Update movie
 
-        Movie movie = adminrepo.findById((long) dto.getId())
-                .orElseThrow(() ->
-                    new MovieNotExistException("MOVIE NOT FOUND"));
+	public ResponseStructure<Movie> updateMovie(UpdateMovieDto dto) {
 
-        movie.setTitle(dto.getTitle());
-        movie.setDescription(dto.getDescription());
-        movie.setCast(dto.getMovieCast());
-        movie.setLanguages(dto.getLanguages());
-        movie.setDuration(dto.getDuration());
+	    Movie movie = adminrepo.findById(dto.getId())
+	            .orElseThrow(() ->
+	                new MovieNotExistException("MOVIE NOT FOUND"));
 
-        adminrepo.save(movie);
+	    if (dto.getTitle() != null) {
+	        movie.setTitle(dto.getTitle());
+	    }
 
-        ResponseStructure<Movie> response = new ResponseStructure<>();
+	    if (dto.getDescription() != null) {
+	        movie.setDescription(dto.getDescription());
+	    }
 
-        response.setStatuscode(200);
-        response.setMessage("MOVIE DETAILS UPDATED SUCCESSFULLY");
-        response.setData(movie);
+	    if (dto.getMovieCast() != null) {
+	        movie.setCast(dto.getMovieCast());
+	    }
 
-        return response;
-    }
+	    if (dto.getLanguages() != null) {
+	        movie.setLanguages(dto.getLanguages());
+	    }
+
+	    if (dto.getDuration() != null) {
+	        movie.setDuration(dto.getDuration());
+	    }
+
+	    adminrepo.save(movie);
+
+	    ResponseStructure<Movie> response = new ResponseStructure<>();
+
+	    response.setStatuscode(200);
+	    response.setMessage("MOVIE DETAILS UPDATED SUCCESSFULLY");
+	    response.setData(movie);
+
+	    return response;
+	}
 }

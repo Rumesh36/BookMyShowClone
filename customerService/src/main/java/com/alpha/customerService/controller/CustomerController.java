@@ -63,7 +63,7 @@ public class CustomerController {
 	 
 //	 book seats / freezee
 	 @PostMapping("/customer/bookseat")
-	    public ResponseEntity<ConfirmTicketDto> bookSeats(@RequestBody BookSeatDto dto) {
+	    public ResponseEntity<ConfirmTicketDto> bookSeats(@RequestBody @Valid BookSeatDto dto) {
 
 		 ConfirmTicketDto result = cs.bookSeats(
 	                dto.getCustomerid(),

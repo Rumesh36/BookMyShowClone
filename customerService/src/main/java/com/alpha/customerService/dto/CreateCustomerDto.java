@@ -1,12 +1,17 @@
 package com.alpha.customerService.dto;
 
+import org.hibernate.validator.constraints.Length;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 
 public class CreateCustomerDto {
 
-	
+    @NotBlank(message = "Name is required")
+    @Length(min = 2, max = 20, message = "Name must be between 2 and 20 characters")
+
     private String name;
 
     @Min(value = 1000000000L,message = "Phone no must be of 10 digits ")

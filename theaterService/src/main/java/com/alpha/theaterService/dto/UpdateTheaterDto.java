@@ -1,15 +1,40 @@
 package com.alpha.theaterService.dto;
+import org.hibernate.validator.constraints.Length;
+
 import com.alpha.theaterService.entity.Adress;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 
 public class UpdateTheaterDto {
 
+	@Length(min=2,max=30,message = "Name length must be between 2 and 30")
     private String name;
+	
     private String description;
+    
+    @Length(min=2,max=30,message = "length of city must be betwwen 2 and 30")
     private String city;
+    
+    @Min(value = 1000000000L,message = "phone must contain 10 digits")
+	@Max(value = 9999999999L,message = "phone must contain 10 digits")
     private Long contactNum;
+    
+	@Email(message = "enter valid email")
     private String mailid;
+    
+    @Positive(message = "Total screens must be greater than zero")
     private Integer totalscreens;
+    
+    @Pattern(regexp = "ACTIVE|INACTIVE", message = "Status must be ACTIVE or INACTIVE")
     private String status;
+    
+    @Valid
     private Adress address;
 
     public UpdateTheaterDto() {

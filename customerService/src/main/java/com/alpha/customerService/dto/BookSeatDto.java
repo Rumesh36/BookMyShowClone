@@ -4,12 +4,21 @@ import java.util.List;
 
 import org.hibernate.validator.constraints.Length;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 public class BookSeatDto {
 
+    @NotNull(message ="customer id required")	
+    @Positive(message = "Customer ID must be positive")
 	private long customerid;
+    @NotNull(message ="show id required")	
+    @Positive(message = "show ID must be positive")
     private long showid;
     
-    @Length(min = 2 , max = 3 , message = "enter the valid seats number ")
+    @NotEmpty(message = "Select at least one seat")
     private List<String>seat;
     
 	public long getCustomerid() {
