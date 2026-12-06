@@ -22,6 +22,8 @@ public interface ShowRepository extends JpaRepository<Show, Long>{
 
 	 List<Show> findByTheater(Theater theater);
 
+	 List<Show> findByDateGreaterThanEqualAndStatusIgnoreCaseOrderByDateAscTimeAsc(LocalDate date, String status);
+
 	 List<Show> findByTitleContainingIgnoreCaseAndLanguageIgnoreCaseAndDate(
 			 String moviename,
 			 String language,
