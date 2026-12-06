@@ -101,7 +101,7 @@ public class AdminService {
 		rs.setMessage("All Movies Fetched Sucessfully");
 		rs.setData(allmovie);
 		
-		  return new ResponseEntity<>(rs, HttpStatus.FOUND);
+		  return new ResponseEntity<>(rs, HttpStatus.OK);
 		
 	}
 //search movie 
