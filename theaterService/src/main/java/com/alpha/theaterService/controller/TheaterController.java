@@ -87,6 +87,11 @@ public class TheaterController {
     	return tser.findMovieByName(name);
     }
     
+    @GetMapping("/customer/shows/upcoming")
+    public ResponseEntity<ResponseStructure<List<Show>>> getUpcomingShows() {
+        return tser.getUpcomingShows(LocalDate.now());
+    }
+    
     @GetMapping("/customer/buytickets")
     public ResponseEntity<ResponseStructure<List<Show>>> buytickets(@RequestParam String moviename,@RequestParam String language,@RequestParam LocalDate date){
     	return tser.buyTickets(moviename,language, date);
