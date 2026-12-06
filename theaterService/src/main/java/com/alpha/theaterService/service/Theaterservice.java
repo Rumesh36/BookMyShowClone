@@ -229,9 +229,9 @@ public class Theaterservice {
 		
 // Find All Shows
 
-		public ResponseEntity<ResponseStructure<List<Show>>> findAllShows(Long id) {
+		public ResponseEntity<ResponseStructure<List<Show>>> findAllShows(Long theaterId) {
 
-		    Theater theater = theaterRepo.findById(id)
+		    Theater theater = theaterRepo.findById(theaterId)
 		            .orElseThrow(() ->
 		                    new TheaterNotExistException("Theater not exist"));
 

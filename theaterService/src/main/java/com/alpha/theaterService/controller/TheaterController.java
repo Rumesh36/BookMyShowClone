@@ -67,8 +67,8 @@ public class TheaterController {
     }
     
     @GetMapping("/theater/findAllShow")
-    public ResponseEntity<ResponseStructure<List<Show>>> findPlayingShows(@RequestParam Long id){
-    	return tser.findAllShows(id);
+    public ResponseEntity<ResponseStructure<List<Show>>> findPlayingShows(@RequestParam Long theaterId){
+    	return tser.findAllShows(theaterId);
     }
     
     @GetMapping("/theater/findShow")

@@ -10,6 +10,7 @@ import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
 
 import com.alpha.customerService.dto.ResponseStructure;
 
@@ -129,4 +130,30 @@ public class GlobalExceptionHandler {
     	rs.setData(map);
     	return rs;
      }
+    
+//    theaters
+    @ExceptionHandler(MovieNotExistException.class)
+	public ResponseEntity<ResponseStructure<String>> handleMovieNotExist(  MovieNotExistException ex){
+		ResponseStructure<String> rs = new ResponseStructure<String>();
+		rs.setStatuscode(HttpStatus.NOT_FOUND.value());
+		rs.setMessage(ex.getMessage());
+		rs.setData("");
+		
+		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
+	}
+    
+//    it handles the exception if data not present in theater sev
+    
+    @ExceptionHandler(HttpClientErrorException.NotFound.class)
+    public ResponseEntity<ResponseStructure<String>> handleDownstreamNotFound(
+            HttpClientErrorException.NotFound ex) {
+
+        ResponseStructure<String> rs = new ResponseStructure<>();
+
+        rs.setStatuscode(HttpStatus.NOT_FOUND.value());
+        rs.setMessage(ex.getResponseBodyAs(ResponseStructure.class).getMessage());
+        rs.setData("");
+
+        return new ResponseEntity<>(rs, HttpStatus.NOT_FOUND);
+    }
 }

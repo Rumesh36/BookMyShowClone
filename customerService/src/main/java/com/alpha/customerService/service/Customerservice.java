@@ -31,6 +31,7 @@ import com.alpha.customerService.entity.Customer;
 import com.alpha.customerService.entity.Ticket;
 import com.alpha.customerService.exception.CustomerAlreadyExistException;
 import com.alpha.customerService.exception.CustomerNotExistException;
+import com.alpha.customerService.exception.MovieNotExistException;
 import com.alpha.customerService.exception.NoLockedSeatsFoundException;
 import com.alpha.customerService.exception.PaymentFailedException;
 import com.alpha.customerService.exception.SeatNotAvailableException;
@@ -129,18 +130,24 @@ public class Customerservice {
 	
 	
 //	list of movies from theater service
-	public  ResponseEntity<ResponseStructure<List<MovieDto>>>findMovieByName(String name) {
-		String url="http://localhost:8080/findmovie?name="+name;
+	public ResponseEntity<ResponseStructure<List<MovieDto>>> findMovieByName(String name) {
 
-	    ResponseEntity<ResponseStructure<List<MovieDto>>> response =
-	            restTemplate.exchange(
-	                    url,
-	                    HttpMethod.GET,
-	                    null,
-	                    new ParameterizedTypeReference<ResponseStructure<List<MovieDto>>>() {}
-	            );
+	    String url = "http://localhost:8080/findmovie?name=" + name;
 
-	    return response;
+	    try {
+	        ResponseEntity<ResponseStructure<List<MovieDto>>> response =
+	                restTemplate.exchange(
+	                        url,
+	                        HttpMethod.GET,
+	                        null,
+	                        new ParameterizedTypeReference<ResponseStructure<List<MovieDto>>>() {}
+	                );
+
+	        return response;
+
+	    } catch (HttpClientErrorException.NotFound e) {
+	        throw new MovieNotExistException("Movie not found");
+	    }
 	}
 	
 //	list of seats from theater sevice.
