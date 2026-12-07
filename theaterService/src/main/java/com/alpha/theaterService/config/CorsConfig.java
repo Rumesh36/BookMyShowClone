@@ -17,7 +17,8 @@ public class CorsConfig {
             public void addCorsMappings(CorsRegistry registry) {
 
                 registry.addMapping("/**")
-                        .allowedOrigins("http://localhost:5173")
+                        .allowedOrigins("http://localhost:5173",
+                        		"https://book-my-show-clone-fe-g17o.vercel.app")
                         .allowedMethods(
                                 "GET",
                                 "POST",
