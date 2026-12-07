@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.alpha.theaterService.dto.CreateShowdto;
 import com.alpha.theaterService.dto.CreateTheaterDto;
+import com.alpha.theaterService.dto.MovieShowtimeDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.UpdateShowDto;
 import com.alpha.theaterService.dto.UpdateTheaterDto;
@@ -229,5 +230,13 @@ public class TheaterController {
     public ResponseEntity<ResponseStructure<List<Seat>>> getSeatsWithStatus(@RequestParam long showId){
     	
     	return tser.getSeatsWithStatus(showId);
+    }
+    
+    
+    @GetMapping("/customer/shows/byMovie")
+    public ResponseEntity<ResponseStructure<List<MovieShowtimeDto>>>
+    getMovieShowtimes(@RequestParam long movieId) {
+
+        return tser.getMovieShowtimes(movieId);
     }
 }

@@ -14,5 +14,11 @@ public interface SeatRepository extends JpaRepository<Seat, Integer> {
 	  List<Seat> findByShow_IdOrderBySeatnoAsc(long showId);
 	  List<Seat> findByShow_Id(long showId);
 	  List<Seat> findByShow_IdAndStatusIgnoreCase(long showId, String string);
+	  
+	  
+	  long countByShow_IdAndStatusIgnoreCase(
+		        long showId, String status);
+
+		long countByShow_Id(long showId);
 	
 }

@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 
 import com.alpha.theaterService.entity.Show;
 import com.alpha.theaterService.entity.Theater;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface ShowRepository extends JpaRepository<Show, Long>{
@@ -36,4 +38,24 @@ public interface ShowRepository extends JpaRepository<Show, Long>{
 	 
 	 List<Show> findByTheater_IdAndScreennumber(
 		        long theaterid, int screennumber);
+
+	 List<Show> findByDateGreaterThanEqual(LocalDate now);
+	 
+	 
+//	 ****
+	 @Query("""
+			    SELECT s FROM Show s
+			    WHERE s.movie.id = :movieId
+			      AND UPPER(s.status) = 'ACTIVE'
+			      AND (
+			          s.date > :today
+			          OR (s.date = :today AND s.time >= :currentTime)
+			      )
+			    ORDER BY s.date ASC, s.time ASC
+			    """)
+			List<Show> findActiveUpcomingShowsByMovie(
+			        @Param("movieId") long movieId,
+			        @Param("today") LocalDate today,
+			        @Param("currentTime") LocalTime currentTime
+			);
 }

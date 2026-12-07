@@ -2,6 +2,7 @@ package com.alpha.theaterService.service;
 
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import com.alpha.theaterService.dto.CreateShowdto;
 import com.alpha.theaterService.dto.CreateTheaterDto;
+import com.alpha.theaterService.dto.MovieShowtimeDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.UpdateShowDto;
 import com.alpha.theaterService.dto.UpdateTheaterDto;
@@ -690,6 +692,99 @@ public class Theaterservice {
 		rs.setMessage("SEATS FETCHED SUCCESSFULLY");
 		rs.setData(seat);
         return new ResponseEntity<>(rs,HttpStatus.OK);
+	}
+
+//	upcoming shows
+	public ResponseEntity<ResponseStructure<List<Show>>> getUpcomingShows(LocalDate now) {
+
+	    List<Show> shows = showrepo.findByDateGreaterThanEqual(now);
+
+	    ResponseStructure<List<Show>> response = new ResponseStructure<>();
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage("Upcoming and present shows fetched successfully");
+	    response.setData(shows);
+
+	    return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+	
+//	
+	
+	public ResponseEntity<ResponseStructure<List<MovieShowtimeDto>>>
+	getMovieShowtimes(long movieId) {
+
+	    // Check whether movie exists
+	    Movie movie = adminrepo.findById(movieId)
+	            .orElseThrow(() ->
+	                    new MovieNotExistException("MOVIE NOT FOUND"));
+
+	    LocalDate today = LocalDate.now();
+	    LocalTime currentTime = LocalTime.now();
+
+	    // Fetch all active present and upcoming shows
+	    List<Show> shows =
+	            showrepo.findActiveUpcomingShowsByMovie(
+	                    movieId, today, currentTime);
+
+	    List<MovieShowtimeDto> result = new ArrayList<>();
+
+	    for (Show show : shows) {
+
+	        Theater theater = show.getTheater();
+
+	        MovieShowtimeDto dto = new MovieShowtimeDto();
+
+	        dto.setShowId(show.getId());
+	        dto.setMovieId(movie.getId());
+	        dto.setMovieTitle(movie.getTitle());
+
+	        dto.setDate(show.getDate());
+	        dto.setTime(show.getTime());
+
+	        dto.setTheaterId(theater.getId());
+	        dto.setTheaterName(theater.getName());
+	        dto.setCity(theater.getCity());
+
+	        dto.setAddress(
+	                theater.getAddress() != null
+	                        ? theater.getAddress().getAddress()
+	                        : null
+	        );
+
+	        dto.setScreenNo(show.getScreennumber());
+	        dto.setLanguage(show.getLanguage());
+	        dto.setPrice(show.getPrice());
+
+	        // Count seats available in database
+	        long availableSeats =
+	                seatRepo.countByShow_IdAndStatusIgnoreCase(
+	                        show.getId(), "AVAILABLE");
+
+	        // Redis locks are temporary and aren't reflected in DB status
+	        Set<String> lockedKeys =
+	                redisTemplate.keys("lockseat:" + show.getId() + ":*");
+
+	        long redisLockedSeats =
+	                lockedKeys == null ? 0 : lockedKeys.size();
+
+	        dto.setAvailableSeats(
+	                Math.max(0, availableSeats - redisLockedSeats)
+	        );
+
+	        result.add(dto);
+	    }
+
+	    ResponseStructure<List<MovieShowtimeDto>> response =
+	            new ResponseStructure<>();
+
+	    response.setStatuscode(HttpStatus.OK.value());
+	    response.setMessage(
+	            result.isEmpty()
+	                    ? "NO UPCOMING SHOWS AVAILABLE"
+	                    : "MOVIE SHOWTIMES FETCHED SUCCESSFULLY"
+	    );
+	    response.setData(result);
+
+	    return ResponseEntity.ok(response);
 	}
 	
 }
