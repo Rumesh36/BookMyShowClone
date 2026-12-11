@@ -1,10 +1,13 @@
 package com.alpha.theaterService.dto;
 
 import org.hibernate.validator.constraints.Length;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 public class CreateMovieDto {
     
@@ -21,10 +24,24 @@ public class CreateMovieDto {
 	
 	@NotNull(message = "Duration is required")
 	@Positive(message = "Duration must be greater than zero")
-	private double duration;
+	private Double duration;
 	
 	@NotBlank(message = "Movie language is required")
 	private String languages;
+	
+//	new fields 
+	@Size(max = 500, message = "Trailer URL cannot exceed 500 characters")
+	@Pattern(
+	    regexp = "^$|^(https?://)?(www\\.)?(youtube\\.com|youtu\\.be)/.+$",
+	    message = "Please provide a valid YouTube trailer URL"
+	)
+	private String trailerUrl;
+
+	private MultipartFile posterImage;
+
+	private MultipartFile backdropImage;
+	
+	
 	
 	public String getTitle() {
 		return title;
@@ -44,10 +61,10 @@ public class CreateMovieDto {
 	public void setMovieCast(String movieCast) {
 		this.movieCast = movieCast;
 	}
-	public double getDuration() {
+	public Double getDuration() {
 		return duration;
 	}
-	public void setDuration(double duration) {
+	public void setDuration(Double duration) {
 		this.duration = duration;
 	}
 	public String getLanguages() {
@@ -61,6 +78,24 @@ public class CreateMovieDto {
 	}
 	public void setId(Long id) {
 		this.id = id;
+	}
+	public String getTrailerUrl() {
+		return trailerUrl;
+	}
+	public void setTrailerUrl(String trailerUrl) {
+		this.trailerUrl = trailerUrl;
+	}
+	public MultipartFile getPosterImage() {
+		return posterImage;
+	}
+	public void setPosterImage(MultipartFile posterImage) {
+		this.posterImage = posterImage;
+	}
+	public MultipartFile getBackdropImage() {
+		return backdropImage;
+	}
+	public void setBackdropImage(MultipartFile backdropImage) {
+		this.backdropImage = backdropImage;
 	}
 	
 	

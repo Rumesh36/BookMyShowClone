@@ -1,5 +1,8 @@
 package com.alpha.theaterService.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,6 +19,16 @@ public class Movie {
 	private String moviecast;
 	private double duration;
 	private String languages;
+	
+	private String trailerUrl;
+
+	@JsonIgnore
+	@Column(columnDefinition = "bytea")
+	private byte[] posterImage;
+
+	@JsonIgnore
+	@Column(columnDefinition = "bytea")
+	private byte[] backdropImage;
 	
 	public Movie() {
 		super();
@@ -76,6 +89,38 @@ public class Movie {
 
 	public void setLanguages(String languages) {
 		this.languages = languages;
+	}
+
+	public String getMoviecast() {
+		return moviecast;
+	}
+
+	public void setMoviecast(String moviecast) {
+		this.moviecast = moviecast;
+	}
+
+	public String getTrailerUrl() {
+		return trailerUrl;
+	}
+
+	public void setTrailerUrl(String trailerUrl) {
+		this.trailerUrl = trailerUrl;
+	}
+
+	public byte[] getPosterImage() {
+		return posterImage;
+	}
+
+	public void setPosterImage(byte[] posterImage) {
+		this.posterImage = posterImage;
+	}
+
+	public byte[] getBackdropImage() {
+		return backdropImage;
+	}
+
+	public void setBackdropImage(byte[] backdropImage) {
+		this.backdropImage = backdropImage;
 	}
 	
 }

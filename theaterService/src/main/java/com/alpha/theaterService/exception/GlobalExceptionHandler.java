@@ -97,6 +97,18 @@ public class GlobalExceptionHandler {
 		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.NOT_FOUND);
 	}
 	
+	
+	@ExceptionHandler(FailedToaddMediaException.class)
+	public ResponseEntity<ResponseStructure<String>> handleMediaException(){
+		ResponseStructure<String> rs = new ResponseStructure<String>();
+		rs.setStatuscode(HttpStatus.BAD_REQUEST.value());
+		rs.setMessage("failed to add media");
+		rs.setData("");
+		
+		return new ResponseEntity<ResponseStructure<String>>(rs,HttpStatus.BAD_REQUEST);
+	}
+	
+	
 	@ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseStructure<HashMap<String,String>> handleMethodArgumentNotvalidException(MethodArgumentNotValidException ex){
     	

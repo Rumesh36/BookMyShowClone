@@ -4,18 +4,20 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.tika.Tika;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.http.MediaType;
 import com.alpha.theaterService.dto.CreateShowdto;
 import com.alpha.theaterService.dto.CreateTheaterDto;
 import com.alpha.theaterService.dto.MovieShowtimeDto;
@@ -238,5 +240,39 @@ public class TheaterController {
     getMovieShowtimes(@RequestParam long movieId) {
 
         return tser.getMovieShowtimes(movieId);
+    }
+    
+//    movie images and poster
+    @GetMapping("/theater/movie/{id}/poster")
+    public ResponseEntity<byte[]> getMoviePoster(@PathVariable Long id) {
+
+        Movie movie = adminservice.findMovieById(id).getBody().getData();
+
+        if (movie.getPosterImage() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String contentType = new Tika().detect(movie.getPosterImage());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(movie.getPosterImage());
+    }
+    
+    
+    @GetMapping("/theater/movie/{id}/backdrop")
+    public ResponseEntity<byte[]> getMovieBackdrop(@PathVariable Long id) {
+
+        Movie movie = adminservice.findMovieById(id).getBody().getData();
+
+        if (movie.getBackdropImage() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String contentType = new Tika().detect(movie.getBackdropImage());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(movie.getBackdropImage());
     }
 }

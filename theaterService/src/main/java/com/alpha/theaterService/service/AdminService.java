@@ -1,5 +1,6 @@
 package com.alpha.theaterService.service;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,7 @@ import com.alpha.theaterService.dto.CreateMovieDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.UpdateMovieDto;
 import com.alpha.theaterService.entity.Movie;
+import com.alpha.theaterService.exception.FailedToaddMediaException;
 import com.alpha.theaterService.exception.MovieAlreadyExistException;
 import com.alpha.theaterService.exception.MovieNotExistException;
 import com.alpha.theaterService.repository.AdminRepository;
@@ -36,7 +38,21 @@ public class AdminService {
 		newMovie.setCast(t.getMovieCast());
 		newMovie.setDuration(t.getDuration());
 		newMovie.setLanguages(t.getLanguages());
+		newMovie.setTrailerUrl(t.getTrailerUrl());
 		
+		try {
+		    if (t.getPosterImage() != null && !t.getPosterImage().isEmpty()) {
+		        newMovie.setPosterImage(t.getPosterImage().getBytes());
+		    }
+
+		    if (t.getBackdropImage() != null && !t.getBackdropImage().isEmpty()) {
+		        newMovie.setBackdropImage(t.getBackdropImage().getBytes());
+		    }
+
+		} catch (IOException e) {
+		    throw new FailedToaddMediaException("Failed to upload movie images");
+		}
+
 		Movie savedMovie = adminrepo.save(newMovie);
 		
 		ResponseStructure<Movie> rs = new ResponseStructure<Movie>();
@@ -97,7 +113,7 @@ public class AdminService {
 			
 			  return new ResponseEntity<>(rs, HttpStatus.NOT_FOUND);
 		}
-		rs.setStatuscode(HttpStatus.FOUND.value());
+		rs.setStatuscode(HttpStatus.OK.value());
 		rs.setMessage("All Movies Fetched Sucessfully");
 		rs.setData(allmovie);
 		
@@ -147,6 +163,23 @@ public class AdminService {
 
 	    if (dto.getDuration() != null) {
 	        movie.setDuration(dto.getDuration());
+	    }
+	    
+	    if (dto.getTrailerUrl() != null) {
+	        movie.setTrailerUrl(dto.getTrailerUrl());
+	    }
+
+	    try {
+	        if (dto.getPosterImage() != null && !dto.getPosterImage().isEmpty()) {
+	            movie.setPosterImage(dto.getPosterImage().getBytes());
+	        }
+
+	        if (dto.getBackdropImage() != null && !dto.getBackdropImage().isEmpty()) {
+	            movie.setBackdropImage(dto.getBackdropImage().getBytes());
+	        }
+
+	    } catch (IOException e) {
+	        throw new FailedToaddMediaException("Failed to upload movie images");
 	    }
 
 	    adminrepo.save(movie);

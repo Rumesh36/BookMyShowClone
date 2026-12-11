@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,8 +28,9 @@ public class AdminController {
 	@Autowired
 	private AdminService adminservice;
 	
-	@PostMapping("/admin/movie/createmovie")
-	public ResponseEntity<ResponseStructure<Movie>> createTheater(@RequestBody @Valid CreateMovieDto t){
+	@PostMapping( value = "/admin/movie/createmovie",
+		    consumes = "multipart/form-data")
+	public ResponseEntity<ResponseStructure<Movie>> createTheater(@ModelAttribute @Valid CreateMovieDto t){
 		
 		return adminservice.createMovie(t);
 	}
@@ -60,9 +62,10 @@ public class AdminController {
     }
 	
 //	update movie 
-	@PutMapping("/admin/movie/update")
+	@PutMapping(value = "/admin/movie/update",
+    consumes = "multipart/form-data")
     public ResponseEntity<ResponseStructure<Movie>> updateMovie(
-            @RequestBody @Valid UpdateMovieDto dto) {
+    		@ModelAttribute @Valid UpdateMovieDto dto) {
 
         ResponseStructure<Movie> response = adminservice.updateMovie(dto);
 

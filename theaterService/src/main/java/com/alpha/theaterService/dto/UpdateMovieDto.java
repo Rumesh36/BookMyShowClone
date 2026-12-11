@@ -2,7 +2,9 @@
 package com.alpha.theaterService.dto;
 
 import org.hibernate.validator.constraints.Length;
+import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -24,6 +26,17 @@ public class UpdateMovieDto {
 
     @Length(min = 2, max = 100, message = "Language must be between 2 and 100 characters")
     private String languages;
+    
+    @Size(max = 500, message = "Trailer URL cannot exceed 500 characters")
+    @Pattern(
+        regexp = "^$|^(https?://)?(www\\.)?(youtube\\.com|youtu\\.be)/.+$",
+        message = "Please provide a valid YouTube trailer URL"
+    )
+    private String trailerUrl;
+
+    private MultipartFile posterImage;
+
+    private MultipartFile backdropImage;
 
 	public Long getId() {
 		return id;
@@ -72,6 +85,31 @@ public class UpdateMovieDto {
 	public void setLanguages(String languages) {
 		this.languages = languages;
 	}
+
+	public String getTrailerUrl() {
+		return trailerUrl;
+	}
+
+	public void setTrailerUrl(String trailerUrl) {
+		this.trailerUrl = trailerUrl;
+	}
+
+	public MultipartFile getPosterImage() {
+		return posterImage;
+	}
+
+	public void setPosterImage(MultipartFile posterImage) {
+		this.posterImage = posterImage;
+	}
+
+	public MultipartFile getBackdropImage() {
+		return backdropImage;
+	}
+
+	public void setBackdropImage(MultipartFile backdropImage) {
+		this.backdropImage = backdropImage;
+	}
+	
 
     
 }
