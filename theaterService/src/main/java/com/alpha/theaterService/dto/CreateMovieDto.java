@@ -10,7 +10,7 @@ public class CreateMovieDto {
     
 	private Long id;
 	
-	@Length(min=2, max=25 ,message = "length must be betwwen 2 and 25")
+	@Length(min=2, max=50 ,message = "length must be betwwen 2 and 50")
 	private String title;
 	
 	@NotBlank(message = "Description is required")

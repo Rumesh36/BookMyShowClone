@@ -310,7 +310,7 @@ public class Customerservice {
 	            redisTemplate.opsForValue().set(
 	                    confirmKey,
 	                    json,
-	                    Duration.ofSeconds(30)
+	                    Duration.ofSeconds(120)
 	            );
 
 	            return dto;
