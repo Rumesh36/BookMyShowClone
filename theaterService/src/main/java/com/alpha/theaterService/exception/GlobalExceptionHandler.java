@@ -137,5 +137,17 @@ public class GlobalExceptionHandler {
 	                .status(HttpStatus.BAD_REQUEST)
 	                .body(Map.of("error", ex.getMessage()));
 	    }
+	 
+	 @ExceptionHandler(SupabaseStorageException.class)
+	    public ResponseEntity<Map<String, String>> handleStorageException(
+	            SupabaseStorageException ex) {
+
+	        return ResponseEntity
+	                .status(HttpStatus.BAD_GATEWAY)
+	                .body(Map.of(
+	                        "error", "Storage Service Error",
+	                        "message", "Unable to upload image. Please try again later."
+	                ));
+	    }
 
 }

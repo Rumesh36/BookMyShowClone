@@ -1,3 +1,4 @@
+
 package com.alpha.theaterService.service;
 
 import java.net.URI;
@@ -6,16 +7,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Stores public movie artwork in Supabase Storage.
- * The service-role key is read only from the Theater Service environment;
- * it must never be exposed to the React application.
- */
+import com.alpha.theaterService.exception.SupabaseStorageException;
+
 @Service
 public class SupabaseStorageService {
 
@@ -28,9 +28,15 @@ public class SupabaseStorageService {
             @Value("${SUPABASE_URL:}") String supabaseUrl,
             @Value("${SUPABASE_SERVICE_ROLE_KEY:}") String serviceRoleKey,
             @Value("${SUPABASE_STORAGE_BUCKET:movie-media}") String bucket) {
-        this.supabaseUrl = supabaseUrl == null ? "" : supabaseUrl.replaceAll("/+$", "");
-        this.serviceRoleKey = serviceRoleKey == null ? "" : serviceRoleKey;
-        this.bucket = bucket == null || bucket.isBlank() ? "movie-media" : bucket.trim();
+
+        this.supabaseUrl = supabaseUrl == null
+                ? "" : supabaseUrl.replaceAll("/+$", "");
+
+        this.serviceRoleKey = serviceRoleKey == null
+                ? "" : serviceRoleKey;
+
+        this.bucket = bucket == null || bucket.isBlank()
+                ? "movie-media" : bucket.trim();
     }
 
     public boolean isConfigured() {
@@ -38,47 +44,66 @@ public class SupabaseStorageService {
     }
 
     public String uploadMovieImage(long movieId, String variant, byte[] webpBytes) {
+
         if (!isConfigured()) {
-            throw new IllegalStateException(
-                    "Supabase Storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on Theater Service.");
+            throw new SupabaseStorageException(
+                    "Supabase Storage is not configured.");
         }
+
         if (webpBytes == null || webpBytes.length == 0) {
-            throw new IllegalArgumentException("Cannot upload an empty movie image.");
+            throw new IllegalArgumentException(
+                    "Cannot upload an empty movie image.");
         }
 
         String version = UUID.randomUUID().toString();
+
         String objectPath = "movies/" + movieId + "/" + variant + ".webp";
         String encodedPath = encodePath(objectPath);
-        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + encodedPath + "?cacheControl=3600";
 
-        HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
-                .header("Authorization", "Bearer " + serviceRoleKey)
-                .header("apikey", serviceRoleKey)
-                .header("Content-Type", "image/webp")
-                .header("x-upsert", "true")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(webpBytes))
-                .build();
+        // Browser cache duration: 7 days
+        String uploadUrl = supabaseUrl
+                + "/storage/v1/object/" + bucket + "/" + encodedPath
+                + "?cacheControl=604800";
 
         try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
+                    .header("Authorization", "Bearer " + serviceRoleKey)
+                    .header("apikey", serviceRoleKey)
+                    .header("Content-Type", "image/webp")
+                    .header("x-upsert", "true")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(webpBytes))
+                    .build();
+
             HttpResponse<String> response = httpClient.send(
                     request, HttpResponse.BodyHandlers.ofString());
+
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IllegalStateException(
-                        "Supabase Storage upload failed with HTTP " + response.statusCode()
-                                + ": " + response.body());
+                throw new SupabaseStorageException(
+                        "Supabase Storage upload failed with HTTP "
+                                + response.statusCode());
             }
-            return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + encodedPath + "?v=" + version;
+
+            return supabaseUrl
+                    + "/storage/v1/object/public/" + bucket + "/"
+                    + encodedPath + "?v=" + version;
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Supabase Storage upload was interrupted.", e);
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("Could not connect to Supabase Storage.", e);
+
+            throw new SupabaseStorageException(
+                    "Supabase Storage upload was interrupted.", e);
+
+        } catch (java.io.IOException | IllegalArgumentException e) {
+            throw new SupabaseStorageException(
+                    "Could not complete Supabase Storage upload.", e);
         }
     }
 
     private String encodePath(String path) {
-        return java.util.Arrays.stream(path.split("/"))
-                .map(segment -> URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20"))
-                .collect(java.util.stream.Collectors.joining("/"));
+        return Arrays.stream(path.split("/"))
+                .map(segment -> URLEncoder
+                        .encode(segment, StandardCharsets.UTF_8)
+                        .replace("+", "%20"))
+                .collect(Collectors.joining("/"));
     }
 }
