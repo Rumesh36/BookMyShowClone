@@ -22,6 +22,9 @@ public class Movie {
 	
 	private String trailerUrl;
 
+	private String posterUrl;
+	private String backdropUrl;
+
 	@JsonIgnore
 	@Column(columnDefinition = "bytea")
 	private byte[] posterImage;
@@ -106,6 +109,14 @@ public class Movie {
 	public void setTrailerUrl(String trailerUrl) {
 		this.trailerUrl = trailerUrl;
 	}
+
+	public String getPosterUrl() { return posterUrl; }
+
+	public void setPosterUrl(String posterUrl) { this.posterUrl = posterUrl; }
+
+	public String getBackdropUrl() { return backdropUrl; }
+
+	public void setBackdropUrl(String backdropUrl) { this.backdropUrl = backdropUrl; }
 
 	public byte[] getPosterImage() {
 		return posterImage;
