@@ -46,9 +46,10 @@ public class SupabaseStorageService {
             throw new IllegalArgumentException("Cannot upload an empty movie image.");
         }
 
-        String objectPath = "movies/" + movieId + "/" + variant + "-" + UUID.randomUUID() + ".webp";
+        String version = UUID.randomUUID().toString();
+        String objectPath = "movies/" + movieId + "/" + variant + ".webp";
         String encodedPath = encodePath(objectPath);
-        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + encodedPath;
+        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + encodedPath + "?cacheControl=3600";
 
         HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
                 .header("Authorization", "Bearer " + serviceRoleKey)
@@ -66,7 +67,7 @@ public class SupabaseStorageService {
                         "Supabase Storage upload failed with HTTP " + response.statusCode()
                                 + ": " + response.body());
             }
-            return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
+            return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + encodedPath + "?v=" + version;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Supabase Storage upload was interrupted.", e);
