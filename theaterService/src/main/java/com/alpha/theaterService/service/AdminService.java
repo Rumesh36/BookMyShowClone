@@ -217,4 +217,39 @@ public class AdminService {
 
 	    return response;
 	}
+
+	/**
+	 * One-time migration of existing PostgreSQL bytea artwork to Supabase Storage.
+	 * Legacy bytes are retained unless the explicit cleanup flag is enabled.
+	 */
+	public int migrateLegacyMovieMedia(boolean clearLegacyBytes) {
+		int migrated = 0;
+		for (Movie movie : adminrepo.findAll()) {
+			boolean changed = false;
+			byte[] poster = movie.getPosterImage();
+			byte[] backdrop = movie.getBackdropImage();
+
+			if ((movie.getPosterUrl() == null || movie.getPosterUrl().isBlank())
+			        && poster != null && poster.length > 0) {
+				movie.setPosterUrl(supabaseStorageService.uploadMovieImage(
+				        movie.getId(), "poster", poster));
+				changed = true;
+			}
+			if ((movie.getBackdropUrl() == null || movie.getBackdropUrl().isBlank())
+			        && backdrop != null && backdrop.length > 0) {
+				movie.setBackdropUrl(supabaseStorageService.uploadMovieImage(
+				        movie.getId(), "backdrop", backdrop));
+				changed = true;
+			}
+			if (clearLegacyBytes && changed) {
+				if (movie.getPosterUrl() != null) movie.setPosterImage(null);
+				if (movie.getBackdropUrl() != null) movie.setBackdropImage(null);
+			}
+			if (changed || clearLegacyBytes) {
+				adminrepo.save(movie);
+				if (changed) migrated++;
+			}
+		}
+		return migrated;
+	}
 }
