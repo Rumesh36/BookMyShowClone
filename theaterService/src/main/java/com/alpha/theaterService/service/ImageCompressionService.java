@@ -40,7 +40,7 @@ public class ImageCompressionService {
             int maxHeight) {
 
         try {
-            // Validate file
+            // Validate uploaded file
             if (file == null || file.isEmpty()) {
                 throw new ImageCompressionException(
                         "Image file is empty.");
@@ -65,7 +65,7 @@ public class ImageCompressionService {
                         "Invalid or unsupported image format.");
             }
 
-            // Check image dimensions
+            // Validate image dimensions
             long pixels = (long) originalImage.getWidth()
                     * originalImage.getHeight();
 
@@ -74,7 +74,7 @@ public class ImageCompressionService {
                         "Image dimensions are too large.");
             }
 
-            // Calculate resized dimensions
+            // Calculate resized dimensions while preserving aspect ratio
             double scale = Math.min(
                     1.0,
                     Math.min(
@@ -113,7 +113,12 @@ public class ImageCompressionService {
                         RenderingHints.VALUE_ANTIALIAS_ON);
 
                 graphics.drawImage(
-                        originalImage, 0, 0, newWidth, newHeight, null);
+                        originalImage,
+                        0,
+                        0,
+                        newWidth,
+                        newHeight,
+                        null);
 
             } finally {
                 graphics.dispose();
@@ -131,7 +136,7 @@ public class ImageCompressionService {
                         "WebP encoder is unavailable. Check the Maven dependency.");
             }
 
-            // Convert to WebP
+            // Convert image to WebP
             try (ByteArrayOutputStream output =
                          new ByteArrayOutputStream();
                  ImageOutputStream imageOutput =
@@ -149,6 +154,9 @@ public class ImageCompressionService {
                 if (parameters.canWriteCompressed()) {
                     parameters.setCompressionMode(
                             ImageWriteParam.MODE_EXPLICIT);
+
+                    // Required by this WebP encoder before setting quality
+                    parameters.setCompressionType("Lossy");
 
                     parameters.setCompressionQuality(WEBP_QUALITY);
                 }
@@ -174,13 +182,16 @@ public class ImageCompressionService {
             }
 
         } catch (ImageCompressionException e) {
+            e.printStackTrace();
             throw e;
 
         } catch (IOException e) {
+            e.printStackTrace();
             throw new ImageCompressionException(
                     "Failed to read or compress the uploaded image.", e);
 
         } catch (Exception e) {
+            e.printStackTrace();
             throw new ImageCompressionException(
                     "Unexpected error occurred during image compression.", e);
         }
