@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.alpha.theaterService.dto.CreateMovieDto;
 import com.alpha.theaterService.dto.ResponseStructure;
@@ -26,7 +27,11 @@ public class AdminService {
 	
 	@Autowired
 	private ImageCompressionService imageCompressionService;
+
+	@Autowired
+	private SupabaseStorageService supabaseStorageService;
 	
+	@Transactional
 	public ResponseEntity<ResponseStructure<Movie>> createMovie(CreateMovieDto t) {
 		Optional<Movie> movieOptional = adminrepo.findByTitleIgnoreCase(t.getTitle());
 		
@@ -55,6 +60,22 @@ public class AdminService {
 		}
 
 		Movie savedMovie = adminrepo.save(newMovie);
+
+		// Upload compressed WebP artwork to object storage; keep image bytes out
+		// of PostgreSQL once the corresponding upload succeeds.
+		if (savedMovie.getPosterImage() != null && savedMovie.getPosterImage().length > 0) {
+		    savedMovie.setPosterUrl(supabaseStorageService.uploadMovieImage(
+		            savedMovie.getId(), "poster", savedMovie.getPosterImage()));
+		    savedMovie.setPosterImage(null);
+		}
+		if (savedMovie.getBackdropImage() != null && savedMovie.getBackdropImage().length > 0) {
+		    savedMovie.setBackdropUrl(supabaseStorageService.uploadMovieImage(
+		            savedMovie.getId(), "backdrop", savedMovie.getBackdropImage()));
+		    savedMovie.setBackdropImage(null);
+		}
+		if (savedMovie.getPosterUrl() != null || savedMovie.getBackdropUrl() != null) {
+		    savedMovie = adminrepo.save(savedMovie);
+		}
 		
 		ResponseStructure<Movie> rs = new ResponseStructure<Movie>();
 		rs.setStatuscode(HttpStatus.CREATED.value());
@@ -140,6 +161,7 @@ public class AdminService {
 	
 	// Update movie
 
+	@Transactional
 	public ResponseStructure<Movie> updateMovie(UpdateMovieDto dto) {
 
 	    Movie movie = adminrepo.findById(dto.getId())
@@ -172,13 +194,17 @@ public class AdminService {
 	    
 //	    images compression
 	    if (dto.getPosterImage() != null && !dto.getPosterImage().isEmpty()) {
-	        movie.setPosterImage(
-	                imageCompressionService.compressPoster(dto.getPosterImage()));
+	        byte[] compressedPoster = imageCompressionService.compressPoster(dto.getPosterImage());
+	        movie.setPosterUrl(supabaseStorageService.uploadMovieImage(
+	                movie.getId(), "poster", compressedPoster));
+	        movie.setPosterImage(null);
 	    }
 
 	    if (dto.getBackdropImage() != null && !dto.getBackdropImage().isEmpty()) {
-	        movie.setBackdropImage(
-	                imageCompressionService.compressBackdrop(dto.getBackdropImage()));
+	        byte[] compressedBackdrop = imageCompressionService.compressBackdrop(dto.getBackdropImage());
+	        movie.setBackdropUrl(supabaseStorageService.uploadMovieImage(
+	                movie.getId(), "backdrop", compressedBackdrop));
+	        movie.setBackdropImage(null);
 	    }
 
 	    adminrepo.save(movie);
