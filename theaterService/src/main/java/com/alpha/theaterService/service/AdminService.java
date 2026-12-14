@@ -24,6 +24,9 @@ public class AdminService {
 	@Autowired
 	private AdminRepository adminrepo;
 	
+	@Autowired
+	private ImageCompressionService imageCompressionService;
+	
 	public ResponseEntity<ResponseStructure<Movie>> createMovie(CreateMovieDto t) {
 		Optional<Movie> movieOptional = adminrepo.findByTitleIgnoreCase(t.getTitle());
 		
@@ -40,17 +43,15 @@ public class AdminService {
 		newMovie.setLanguages(t.getLanguages());
 		newMovie.setTrailerUrl(t.getTrailerUrl());
 		
-		try {
-		    if (t.getPosterImage() != null && !t.getPosterImage().isEmpty()) {
-		        newMovie.setPosterImage(t.getPosterImage().getBytes());
-		    }
+//		image compression
+		if (t.getPosterImage() != null && !t.getPosterImage().isEmpty()) {
+		    newMovie.setPosterImage(
+		            imageCompressionService.compressPoster(t.getPosterImage()));
+		}
 
-		    if (t.getBackdropImage() != null && !t.getBackdropImage().isEmpty()) {
-		        newMovie.setBackdropImage(t.getBackdropImage().getBytes());
-		    }
-
-		} catch (IOException e) {
-		    throw new FailedToaddMediaException("Failed to upload movie images");
+		if (t.getBackdropImage() != null && !t.getBackdropImage().isEmpty()) {
+		    newMovie.setBackdropImage(
+		            imageCompressionService.compressBackdrop(t.getBackdropImage()));
 		}
 
 		Movie savedMovie = adminrepo.save(newMovie);
@@ -168,18 +169,16 @@ public class AdminService {
 	    if (dto.getTrailerUrl() != null) {
 	        movie.setTrailerUrl(dto.getTrailerUrl());
 	    }
+	    
+//	    images compression
+	    if (dto.getPosterImage() != null && !dto.getPosterImage().isEmpty()) {
+	        movie.setPosterImage(
+	                imageCompressionService.compressPoster(dto.getPosterImage()));
+	    }
 
-	    try {
-	        if (dto.getPosterImage() != null && !dto.getPosterImage().isEmpty()) {
-	            movie.setPosterImage(dto.getPosterImage().getBytes());
-	        }
-
-	        if (dto.getBackdropImage() != null && !dto.getBackdropImage().isEmpty()) {
-	            movie.setBackdropImage(dto.getBackdropImage().getBytes());
-	        }
-
-	    } catch (IOException e) {
-	        throw new FailedToaddMediaException("Failed to upload movie images");
+	    if (dto.getBackdropImage() != null && !dto.getBackdropImage().isEmpty()) {
+	        movie.setBackdropImage(
+	                imageCompressionService.compressBackdrop(dto.getBackdropImage()));
 	    }
 
 	    adminrepo.save(movie);

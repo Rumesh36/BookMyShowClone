@@ -2,6 +2,7 @@ package com.alpha.theaterService.exception;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -126,5 +127,15 @@ public class GlobalExceptionHandler {
     	rs.setData(map);
     	return rs;
      }
+	
+//	image compression
+	 @ExceptionHandler(ImageCompressionException.class)
+	    public ResponseEntity<Map<String, String>> handleImageCompressionException(
+	            ImageCompressionException ex) {
+
+	        return ResponseEntity
+	                .status(HttpStatus.BAD_REQUEST)
+	                .body(Map.of("error", ex.getMessage()));
+	    }
 
 }

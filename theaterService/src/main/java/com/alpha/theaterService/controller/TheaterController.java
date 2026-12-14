@@ -243,20 +243,26 @@ public class TheaterController {
     }
     
 //    movie images and poster
+    
+    private ResponseEntity<byte[]> imageResponse(byte[] image) {
+
+        if (image == null || image.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String contentType = new Tika().detect(image);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .body(image);
+    }
+    
     @GetMapping("/theater/movie/{id}/poster")
     public ResponseEntity<byte[]> getMoviePoster(@PathVariable Long id) {
 
         Movie movie = adminservice.findMovieById(id).getBody().getData();
 
-        if (movie.getPosterImage() == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        String contentType = new Tika().detect(movie.getPosterImage());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .body(movie.getPosterImage());
+        return imageResponse(movie.getPosterImage());
     }
     
     
@@ -265,14 +271,8 @@ public class TheaterController {
 
         Movie movie = adminservice.findMovieById(id).getBody().getData();
 
-        if (movie.getBackdropImage() == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        String contentType = new Tika().detect(movie.getBackdropImage());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .body(movie.getBackdropImage());
+        return imageResponse(movie.getBackdropImage());
     }
+    
+ 
 }
