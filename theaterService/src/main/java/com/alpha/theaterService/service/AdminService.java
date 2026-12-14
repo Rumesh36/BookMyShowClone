@@ -241,9 +241,13 @@ public class AdminService {
 				        movie.getId(), "backdrop", backdrop));
 				changed = true;
 			}
-			if (clearLegacyBytes && changed) {
-				if (movie.getPosterUrl() != null) movie.setPosterImage(null);
-				if (movie.getBackdropUrl() != null) movie.setBackdropImage(null);
+			if (clearLegacyBytes) {
+				if (movie.getPosterUrl() != null && !movie.getPosterUrl().isBlank()) {
+					movie.setPosterImage(null);
+				}
+				if (movie.getBackdropUrl() != null && !movie.getBackdropUrl().isBlank()) {
+					movie.setBackdropImage(null);
+				}
 			}
 			if (changed || clearLegacyBytes) {
 				adminrepo.save(movie);
